@@ -173,8 +173,11 @@
                     <div class="card card-info card-outline">
                         <!-- /.card-body -->
                         <div class="card-body p-3">
-                            <form action="{{ route('save_rental_payment') }}" method="post" enctype="multipart/form-data">
+                            <form id="rentPaymentForm" action="{{ route('save_rental_payment') }}" method="post"
+                                enctype="multipart/form-data">
                                 @csrf
+                                <input type="hidden" name="form_token"
+                                    value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                                 <div>
                                     <h6>বাসিন্দার বকেয়া</h6>
                                 </div>
@@ -373,7 +376,7 @@
                                         <input type="file" name="attachment" />
                                     </div>
                                 </div>
-                                <button class="btn btn-success mt-3">পরিশোধ</button>
+                                <button type="submit" id="payBtn" class="btn btn-success mt-3">পরিশোধ</button>
                             </form>
                         </div>
                     </div>
@@ -394,6 +397,41 @@
         });
     </script>
 @endpush
+<script>
+    document.getElementById('rentPaymentForm').addEventListener('submit', function(e) {
+        const btn = document.getElementById('payBtn');
+
+        if (btn.disabled) {
+            e.preventDefault();
+            return;
+        }
+
+        const paid = parseFloat(document.getElementById('payment_amount').value) || 0;
+        const advance = parseFloat(document.getElementById('advance_payment_amount').value) || 0;
+
+        let totalDue = 0;
+        document.querySelectorAll('.due_amount').forEach(el => totalDue += parseFloat(el.value) || 0);
+
+        if (paid < 0 || advance < 0 || paid + advance <= 0) {
+            e.preventDefault();
+            alert('সঠিক পরিশোধের পরিমান লিখুন।');
+            return;
+        }
+
+        if (paid + advance > totalDue + 0.001) {
+            e.preventDefault();
+            alert('পরিশোধের পরিমান মোট বকেয়ার চেয়ে বেশি হতে পারবে না।');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
+    });
+
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) window.location.reload();
+    });
+</script>
 <script>
     $(document).ready(function() {
         $('#getBillForm').on('submit', function(e) {

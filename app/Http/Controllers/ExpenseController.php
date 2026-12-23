@@ -104,7 +104,7 @@ class ExpenseController extends Controller
                         $expense_data->whereDate('payment_date', '<=', $request->end_date);
                         $expense_data->orderBy('payment_date', 'ASC');
                     }
-                    $data['total_expense']          = $expense_data->sum('amount');
+                    $data['total_expense'] = $expense_data->sum('amount');
                     $expense_data                   = $expense_data->get();
                     $data['expense_data']           = $expense_data;
                 } else {
@@ -474,6 +474,7 @@ class ExpenseController extends Controller
         ]);
         try {
             // if($petty_cash){
+
             $lastInvoice = Expense::latest()->first();
             $lastInvoiceNo = ($lastInvoice) ? $lastInvoice->id : 0;
 
@@ -1042,7 +1043,7 @@ class ExpenseController extends Controller
 
     public function updateExpense(Request $request, $id)
     {
-        return $request->all();
+        //   return $request->all();
         try {
             $category = '';
             $head = '';

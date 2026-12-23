@@ -593,7 +593,7 @@ class AdditionalRenterController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            $msg = "Something went wrong." . $e;
+            $msg = "Something went wrong.";
             return redirect()->back()->with('warning', $msg);
         }
     }

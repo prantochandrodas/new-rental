@@ -384,17 +384,17 @@ class RentalManagementController extends Controller
         $ownerMessage .= "paid amount-{$billInfo->amount} due-{$findRenter->rentalBills->sum('due_amount')}";
 
 
-        dispatch(function () use ($findRenter, $message, $ownerMessage) {
-            send_bl_sms($findRenter->phone, $message);
+        // dispatch(function () use ($findRenter, $message, $ownerMessage) {
+        //     send_bl_sms($findRenter->phone, $message);
 
 
-            try {
-                $smsResult = send_bl_sms('01711992439', $ownerMessage);
-                dump('Owner SMS SUCCESS:', $smsResult->body());
-            } catch (\Throwable $e) {
-                dump('Owner SMS ERROR:', $e->getMessage());
-            }
-        })->afterResponse();
+        //     try {
+        //         $smsResult = send_bl_sms('01711992439', $ownerMessage);
+        //         dump('Owner SMS SUCCESS:', $smsResult->body());
+        //     } catch (\Throwable $e) {
+        //         dump('Owner SMS ERROR:', $e->getMessage());
+        //     }
+        // })->afterResponse();
         return redirect()->back()->with('modal_message', 'Paymet status updated');
     }
     public function rent_payment_store(Request $request)
@@ -634,28 +634,39 @@ class RentalManagementController extends Controller
                         $fund_current_balance->save();
                     }
                 }
-                $findRenter = Renter::with('property', 'floor', 'unit')->find($request->renter_id);
-                $findRenterBills = RentalBill::where('renter_id', $request->renter_id)->where('status', '!=', 1)->get();
-                $getTotalDue = $findRenterBills->sum('due_amount');
-                $message = now()->format('d.m.Y') . "\n";
-                $message .= "Dear Renter,\n";
-                $message .= "Tk Rcv {$request->payment_amount} for rent from {$findRenter->name}, ";
-                $message .= "{$findRenter->property->name}, {$findRenter->floor->floor_name}, {$findRenter->unit->unit_name}.\n";
-
-                $message .= "Thanking,\n";
-                $message .= "{$findRenter->property->name}";
-
-                // 27.04.2025,ataur manjil tin shed,1st floor,RN-11,niloy nondi, paid amount-5000,due-220.
-                // $message = ($findRenter->floor->floor_name . ',' . $findRenter->unit->unit_name . ',' . $findRenter->name) . ' ' . DateTime::createFromFormat('Y-m', $request->payment_month)->format('F Y') . ' মাসের ভাড়া বিল পরিশোধ সফল হয়েছে। মোট পরিমাণ ' . $request->payment_amount . ' টাকা পরিশোধ করা হয়েছে। ধন্যবাদ!';
-                $ownerMessage = now()->format('d.m.Y') . "\n";
-                $ownerMessage .= "{$findRenter->property->name}, {$findRenter->floor->floor_name}, {$findRenter->unit->unit_name} ,{$findRenter->name}.\n";
-                $ownerMessage .= "paid amount-{$request->payment_amount} due-{$getTotalDue}";
-                send_bl_sms($findRenter->phone, $message);
-                send_bl_sms('01711992439', $ownerMessage);
             }
+            $findRenter = Renter::with('property', 'floor', 'unit')->find($request->renter_id);
+            $getTotalDue = RentalBill::where('renter_id', $request->renter_id)->sum('due_amount');
+
+            $message = now()->format('d.m.Y') . "\n";
+            $message .= "Dear Renter,\n";
+            $message .= "Tk Rcv {$payment_amount} for rent from {$findRenter->name}, ";
+            $message .= "{$findRenter->property->name}, {$findRenter->floor->floor_name}, {$findRenter->unit->unit_name}.\n";
+            $message .= "Thanking,\n";
+            $message .= "{$findRenter->property->name}";
+
+            $ownerMessage = now()->format('d.m.Y') . "\n";
+            $ownerMessage .= "{$findRenter->property->name}, {$findRenter->floor->floor_name}, {$findRenter->unit->unit_name} ,{$findRenter->name}.\n";
+            $ownerMessage .= "paid amount-{$payment_amount} due-{$getTotalDue}";
 
             $rentalPayment_id = $model->id;
-            DB::commit(); // সব ঠিকঠাক হলে commit হবে
+            DB::commit(); // age commit, tarpor SMS
+
+            dispatch(function () use ($findRenter, $message, $ownerMessage) {
+                try {
+                    $smsResult = send_bl_sms($findRenter->phone, $message);
+                    dump('Renter SMS SUCCESS:', $smsResult->body());
+                } catch (\Throwable $e) {
+                    dump('Renter SMS ERROR:', $e->getMessage());
+                }
+
+                try {
+                    $smsResult = send_bl_sms('01711992439', $ownerMessage);
+                    dump('Owner SMS SUCCESS:', $smsResult->body());
+                } catch (\Throwable $e) {
+                    dump('Owner SMS ERROR:', $e->getMessage());
+                }
+            })->afterResponse();
             $model = RentalPayment::with('details', 'details.bill', 'unit', 'renter', 'fund')->find($rentalPayment_id);
             return view('rental_management.rental_bill.print_money_recipt', compact('model'));
             return redirect()->back();
