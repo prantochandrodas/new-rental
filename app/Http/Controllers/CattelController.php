@@ -7,6 +7,7 @@ use App\Models\BankAccount;
 use App\Models\Cattel;
 use App\Models\CattelBreed;
 use App\Models\CattelCategory;
+use App\Models\CattelChild;
 use App\Models\CattelPurchasePayment;
 use App\Models\CattelSupplier;
 use App\Models\Fund;
@@ -32,6 +33,13 @@ class CattelController extends Controller
     {
         $data['main_menu']  = 'cattel_management';
         $data['child_menu'] = 'cattel';
+        return view('cattel.index', $data);
+    }
+
+    public function create()
+    {
+        $data['main_menu']  = 'cattel_management';
+        $data['child_menu'] = 'cattel';
         $data['suppliers']  = CattelSupplier::where('status', 1)->get();
         $data['categories'] = CattelCategory::where('status', 1)->get();
         $data['breeds']     = CattelBreed::where('status', 1)->get();
@@ -44,7 +52,7 @@ class CattelController extends Controller
 
         $data['cattel_code'] = date('Ymd') . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
 
-        return view('cattel.index', $data);
+        return view('cattel.create', $data);
     }
 
     public function getdata(Request $request)
@@ -253,6 +261,19 @@ class CattelController extends Controller
             'weight'        => 'required|numeric',
             'price'         => 'required|numeric',
             'purchase_date' => 'required|date',
+
+            // Sather bachcha (optional)
+            'image'                  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'children'               => 'nullable|array|max:20',
+            'children.*.image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'children.*.child_no'    => 'required|integer|min:1',
+            'children.*.category_id' => 'required|exists:cattel_categories,id',
+            'children.*.birth_date'  => 'nullable|date|before_or_equal:today',
+            'children.*.weight'      => 'required|numeric|min:0',
+            'children.*.price'       => 'nullable|numeric|min:0',
+        ], [
+            'children.*.category_id.required' => 'বাচ্চার লিঙ্গ/প্রকারভেদ নির্বাচন করুন।',
+            'children.*.weight.required'      => 'বাচ্চার ওজন দিন।',
         ]);
 
         try {
@@ -262,6 +283,7 @@ class CattelController extends Controller
             $paymentStatus   = auth()->user()->role == 'SuperAdmin' ? 1 : 0;
 
             $cattel = Cattel::create([
+                'image'            => $request->hasFile('image') ? uploadImage($request->file('image'), 'cattel', 'cattel') : null,
                 'code'             => $request->code,
                 'lactation_status' => $lactationStatus,
                 'supplier_id'      => $request->supplier_id,
@@ -297,6 +319,10 @@ class CattelController extends Controller
                 'status'            => $paymentStatus,
             ]);
 
+            foreach ($request->input('children', []) as $i => $child) {
+                $this->storePurchasedChild($cattel, $child, $request->file("children.$i.image"));
+            }
+
             DB::commit();
             return response()->json(['success' => true, 'message' => 'Data added Successfully!']);
         } catch (\Exception $e) {
@@ -307,6 +333,60 @@ class CattelController extends Controller
                 'error'   => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Mayer sathe kena bachcha: cattel_children (insemination_id = null)
+     * + cattels (created_form_id = cattel_children.id)
+     */
+    private function storePurchasedChild(Cattel $mother, array $child, $image = null)
+    {
+        $price = $child['price'] ?? 0;
+
+        $common = [
+            'image'          => $image ? uploadImage($image, 'cattel', 'cattel') : null,
+            'weight'         => $child['weight'],
+            'color'          => $child['color'] ?? null,
+            'animal_teeth'   => $child['animal_teeth'] ?? null,
+            'details'        => $child['details'] ?? null,
+            'mother_details' => $mother->details,
+            'price'          => $price,
+            'created_by'     => auth()->user()->id,
+        ];
+
+        $cattelChild = CattelChild::create($common + [
+            'cattel_id'       => $mother->id,
+            'insemination_id' => null,
+            'child_no'        => $child['child_no'],
+            'code'            => $this->nextCode(CattelChild::class),
+            'birth_date'      => $child['birth_date'] ?? null,
+        ]);
+
+        Cattel::create($common + [
+            'code'             => $this->nextCode(Cattel::class),
+            // supplier_id null: supplier ledger e dam ditiyo bar jog hobe na
+            'supplier_id'      => null,
+            'category_id'      => $child['category_id'],
+            'breed_id'         => $mother->breed_id,
+            'lactation_status' => $child['category_id'] == 4 ? 2 : 3,
+            'date_of_birth'    => $child['birth_date'] ?? null,
+            'purchase_date'    => $mother->purchase_date,
+            'status'           => 1,
+            'paymentStatus'    => 1,
+            'company_id'       => $mother->company_id,
+            'created_form_id'  => $cattelChild->id,
+        ]);
+    }
+
+    private function nextCode(string $model)
+    {
+        $number = (int) $model::max('id') + 1;
+
+        do {
+            $code = date('Ymd') . str_pad($number++, 4, '0', STR_PAD_LEFT);
+        } while ($model::where('code', $code)->exists());
+
+        return $code;
     }
 
     public function edit($id)
@@ -369,12 +449,17 @@ class CattelController extends Controller
 
     public function update(Request $request, $id)
     {
+        // Bachcha (created_form_id ache) hole supplier/fund lagbe na
+        $isFarmBorn = !empty(Cattel::findOrFail($id)->created_form_id);
+        $need       = $isFarmBorn ? 'nullable' : 'required';
+
         $request->validate([
+            'image'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'code'          => 'required|unique:cattels,code,' . $id,
-            'supplier_id'   => 'required|exists:cattel_suppliers,id',
+            'supplier_id'   => $need . '|exists:cattel_suppliers,id',
             'category_id'   => 'required|exists:cattel_categories,id',
             'breed_id'      => 'required|exists:cattel_breeds,id',
-            'fund_id'       => 'required|exists:funds,id',
+            'fund_id'       => $need . '|exists:funds,id',
             'birth_date'    => 'nullable|date',
             'weight'        => 'required|numeric',
             'price'         => 'required|numeric',
@@ -407,6 +492,14 @@ class CattelController extends Controller
                 'updated_by'       => auth()->user()->id,
             ]);
 
+            // notun chobi dile tobei bodlabe
+            if ($request->hasFile('image')) {
+                $find->update(['image' => uploadImage($request->file('image'), 'cattel', 'cattel')]);
+                if ($find->created_form_id) {
+                    CattelChild::where('id', $find->created_form_id)->update(['image' => $find->image]);
+                }
+            }
+
             // Payment update (user dile save, na dile null)
             $paymentData = [
                 'date'              => $request->purchase_date,
@@ -421,7 +514,9 @@ class CattelController extends Controller
                 'amount'            => $request->price,
             ];
 
-            if ($payment) {
+            if ($isFarmBorn) {
+                // bachchar alada payment record nai
+            } elseif ($payment) {
                 $payment->update($paymentData);
             } else {
                 $paymentData['cattel_id'] = $find->id;

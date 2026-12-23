@@ -1,0 +1,475 @@
+diff --git a/app/Http/Controllers/CattelChildController.php b/app/Http/Controllers/CattelChildController.php
+index 69413b6..02c6f5f 100644
+--- a/app/Http/Controllers/CattelChildController.php
++++ b/app/Http/Controllers/CattelChildController.php
+@@ -200,6 +200,7 @@ class CattelChildController extends Controller
+                 'updated_by'          => auth()->user()->id,
+             ];
+ 
++            $oldBirthDate = $find->birth_date;
+             $find->update($data);
+ 
+             $findParent = Cattel::where('created_form_id', $find->id)->first();
+@@ -215,7 +216,8 @@ class CattelChildController extends Controller
+                 'price'           => $request->price,
+                 'note'            => $request->note,
+                 'date_of_birth'   => $request->birth_date,
+-                'purchase_date'   => $request->birth_date,
++                // mayer sathe kena bachchar purchase_date bodlabe na
++                'purchase_date'   => $findParent->purchase_date == $oldBirthDate ? $request->birth_date : $findParent->purchase_date,
+                 'status'          => $status,
+                 'updated_by'      => auth()->user()->id,
+             ];
+diff --git a/app/Http/Controllers/CattelController.php b/app/Http/Controllers/CattelController.php
+index 17c613b..a1b38bd 100644
+--- a/app/Http/Controllers/CattelController.php
++++ b/app/Http/Controllers/CattelController.php
+@@ -7,6 +7,7 @@ use App\Models\BankAccount;
+ use App\Models\Cattel;
+ use App\Models\CattelBreed;
+ use App\Models\CattelCategory;
++use App\Models\CattelChild;
+ use App\Models\CattelPurchasePayment;
+ use App\Models\CattelSupplier;
+ use App\Models\Fund;
+@@ -29,6 +30,13 @@ class CattelController extends Controller
+     }
+ 
+     public function index()
++    {
++        $data['main_menu']  = 'cattel_management';
++        $data['child_menu'] = 'cattel';
++        return view('cattel.index', $data);
++    }
++
++    public function create()
+     {
+         $data['main_menu']  = 'cattel_management';
+         $data['child_menu'] = 'cattel';
+@@ -44,7 +52,7 @@ class CattelController extends Controller
+ 
+         $data['cattel_code'] = date('Ymd') . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+ 
+-        return view('cattel.index', $data);
++        return view('cattel.create', $data);
+     }
+ 
+     public function getdata(Request $request)
+@@ -253,6 +261,17 @@ class CattelController extends Controller
+             'weight'        => 'required|numeric',
+             'price'         => 'required|numeric',
+             'purchase_date' => 'required|date',
++
++            // Sather bachcha (optional)
++            'children'               => 'nullable|array|max:20',
++            'children.*.child_no'    => 'required|integer|min:1',
++            'children.*.category_id' => 'required|exists:cattel_categories,id',
++            'children.*.birth_date'  => 'nullable|date|before_or_equal:today',
++            'children.*.weight'      => 'required|numeric|min:0',
++            'children.*.price'       => 'nullable|numeric|min:0',
++        ], [
++            'children.*.category_id.required' => 'বাচ্চার লিঙ্গ/প্রকারভেদ নির্বাচন করুন।',
++            'children.*.weight.required'      => 'বাচ্চার ওজন দিন।',
+         ]);
+ 
+         try {
+@@ -297,6 +316,10 @@ class CattelController extends Controller
+                 'status'            => $paymentStatus,
+             ]);
+ 
++            foreach ($request->input('children', []) as $child) {
++                $this->storePurchasedChild($cattel, $child);
++            }
++
+             DB::commit();
+             return response()->json(['success' => true, 'message' => 'Data added Successfully!']);
+         } catch (\Exception $e) {
+@@ -309,6 +332,59 @@ class CattelController extends Controller
+         }
+     }
+ 
++    /**
++     * Mayer sathe kena bachcha: cattel_children (insemination_id = null)
++     * + cattels (created_form_id = cattel_children.id)
++     */
++    private function storePurchasedChild(Cattel $mother, array $child)
++    {
++        $price = $child['price'] ?? 0;
++
++        $common = [
++            'weight'         => $child['weight'],
++            'color'          => $child['color'] ?? null,
++            'animal_teeth'   => $child['animal_teeth'] ?? null,
++            'details'        => $child['details'] ?? null,
++            'mother_details' => $mother->details,
++            'price'          => $price,
++            'created_by'     => auth()->user()->id,
++        ];
++
++        $cattelChild = CattelChild::create($common + [
++            'cattel_id'       => $mother->id,
++            'insemination_id' => null,
++            'child_no'        => $child['child_no'],
++            'code'            => $this->nextCode(CattelChild::class),
++            'birth_date'      => $child['birth_date'] ?? null,
++        ]);
++
++        Cattel::create($common + [
++            'code'             => $this->nextCode(Cattel::class),
++            // supplier_id null: supplier ledger e dam ditiyo bar jog hobe na
++            'supplier_id'      => null,
++            'category_id'      => $child['category_id'],
++            'breed_id'         => $mother->breed_id,
++            'lactation_status' => $child['category_id'] == 4 ? 2 : 3,
++            'date_of_birth'    => $child['birth_date'] ?? null,
++            'purchase_date'    => $mother->purchase_date,
++            'status'           => 1,
++            'paymentStatus'    => 1,
++            'company_id'       => $mother->company_id,
++            'created_form_id'  => $cattelChild->id,
++        ]);
++    }
++
++    private function nextCode(string $model)
++    {
++        $number = (int) $model::max('id') + 1;
++
++        do {
++            $code = date('Ymd') . str_pad($number++, 4, '0', STR_PAD_LEFT);
++        } while ($model::where('code', $code)->exists());
++
++        return $code;
++    }
++
+     public function edit($id)
+     {
+         $data = [];
+@@ -369,12 +445,16 @@ class CattelController extends Controller
+ 
+     public function update(Request $request, $id)
+     {
++        // Bachcha (created_form_id ache) hole supplier/fund lagbe na
++        $isFarmBorn = !empty(Cattel::findOrFail($id)->created_form_id);
++        $need       = $isFarmBorn ? 'nullable' : 'required';
++
+         $request->validate([
+             'code'          => 'required|unique:cattels,code,' . $id,
+-            'supplier_id'   => 'required|exists:cattel_suppliers,id',
++            'supplier_id'   => $need . '|exists:cattel_suppliers,id',
+             'category_id'   => 'required|exists:cattel_categories,id',
+             'breed_id'      => 'required|exists:cattel_breeds,id',
+-            'fund_id'       => 'required|exists:funds,id',
++            'fund_id'       => $need . '|exists:funds,id',
+             'birth_date'    => 'nullable|date',
+             'weight'        => 'required|numeric',
+             'price'         => 'required|numeric',
+@@ -421,7 +501,9 @@ class CattelController extends Controller
+                 'amount'            => $request->price,
+             ];
+ 
+-            if ($payment) {
++            if ($isFarmBorn) {
++                // bachchar alada payment record nai
++            } elseif ($payment) {
+                 $payment->update($paymentData);
+             } else {
+                 $paymentData['cattel_id'] = $find->id;
+diff --git a/resources/views/cattel/create.blade.php b/resources/views/cattel/create.blade.php
+index d8d1681..ce444ac 100644
+--- a/resources/views/cattel/create.blade.php
++++ b/resources/views/cattel/create.blade.php
+@@ -1,14 +1,19 @@
+-<div class="modal fade" id="dataCreateModal" tabindex="-1" aria-labelledby="dataCreateModalLabel" aria-hidden="true">
+-    <div class="modal-dialog modal-lg">
+-        <div class="modal-content" style="background-color: #f8f9fa; border-radius: 8px; border: 1px solid #ddd;">
+-            <div class="modal-header bg-info">
+-                <h6 class="modal-title" id="dataCreateModalLabel" style="color: #ffffff;">গবাদি পশু ক্রয় করুন</h6>
+-                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+-                    <span aria-hidden="true">&times;</span>
+-                </button>
++@extends('layouts.app')
++
++@section('content')
++    <style>
++        #cattelCreatePage { font-size: 13px; }
++        #cattelCreatePage label { margin-bottom: 2px; }
++        #cattelCreatePage .invalid-feedback { font-size: 11px; }
++    </style>
++
++    <div class="container mt-2" id="cattelCreatePage">
++        <div class="card card-info card-outline">
++            <div class="card-header d-flex justify-content-between align-items-center">
++                <h3 class="card-title">গবাদি পশু ক্রয় করুন</h3>
++                <a href="{{ route('cattel.index') }}" class="btn btn-success ms-auto"><i class="fa fa-arrow-left"></i> পিছনে</a>
+             </div>
+-
+-            <div class="modal-body">
++            <div class="card-body">
+                 <form id="dataCreateModalForm" action="javascript:void(0)" method="POST" enctype="multipart/form-data">
+                     @csrf
+                     <div class="row">
+@@ -188,88 +193,88 @@
+                         </div>
+                     </div>
+ 
++                    {{-- ===== Sather bachcha (optional) ===== --}}
++                    <div class="border rounded bg-white p-2 mb-3">
++                        <div class="d-flex justify-content-between align-items-center flex-wrap">
++                            <div>
++                                <strong>সাথের বাচ্চা</strong>
++                                <small class="text-muted d-block">পশুর সাথে বাচ্চা কেনা হলে যোগ করুন। দাম মায়ের মূল্যের সাথে ধরা থাকলে বাচ্চার মূল্য খালি রাখুন।</small>
++                            </div>
++                            <button type="button" class="btn btn-success" id="addChild"><i class="fa fa-plus"></i> বাচ্চা যোগ করুন</button>
++                        </div>
++                        <div id="childRows"></div>
++                    </div>
++
+                     <div class="text-end">
+                         <button type="submit" class="btn submit-btn btn-primary">যোগ করুন</button>
+                     </div>
+                 </form>
+             </div>
++        </div>
++    </div>
+ 
+-            <div class="modal-footer" style="background-color: #f8f9fa; border-top: 1px solid #ccc;">
+-                <button type="button" class="btn btn-default" data-bs-dismiss="modal">বন্ধ করুন</button>
++<template id="childTemplate">
++    <div class="child-row border-top mt-2 pt-2">
++        <div class="d-flex justify-content-between">
++            <strong class="child-title"></strong>
++            <button type="button" class="btn btn-danger remove-child" aria-label="বাচ্চা বাদ দিন"><i class="fa fa-trash"></i></button>
++        </div>
++        <div class="row">
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">বাচ্চা নম্বর <span class="text-danger">*</span></label>
++                <select name="children[__i__][child_no]" class="form-control child-no">
++                    @for ($i = 1; $i <= 20; $i++)
++                        <option value="{{ $i }}">{{ $i }}</option>
++                    @endfor
++                </select>
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">লিঙ্গ/প্রকারভেদ <span class="text-danger">*</span></label>
++                <select name="children[__i__][category_id]" class="form-control">
++                    <option value="">একটি নির্বাচন করুন</option>
++                    @foreach ($categories as $item)
++                        <option value="{{ $item->id }}">{{ $item->name }}</option>
++                    @endforeach
++                </select>
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">জন্ম তারিখ</label>
++                <input type="date" name="children[__i__][birth_date]" class="form-control" max="{{ date('Y-m-d') }}">
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">ওজন (kg) <span class="text-danger">*</span></label>
++                <input type="number" name="children[__i__][weight]" class="form-control" min="0" step="0.01">
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">রং</label>
++                <input type="text" name="children[__i__][color]" class="form-control" >
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">দাঁত</label>
++                <input type="text" name="children[__i__][animal_teeth]" class="form-control" >
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">মূল্য (ঐচ্ছিক)</label>
++                <input type="number" name="children[__i__][price]" class="form-control" min="0" step="0.01">
++                <div class="invalid-feedback"></div>
++            </div>
++            <div class="col-md-3 mb-2">
++                <label class="form-label fw-bold">বিবরণ</label>
++                <input type="text" name="children[__i__][details]" class="form-control" >
++                <div class="invalid-feedback"></div>
+             </div>
+         </div>
+     </div>
+-</div>
+-
+-<style>
+-    #dataCreateModal .modal-dialog {
+-        max-width: 900px;
+-    }
+-
+-    #dataCreateModal .modal-content {
+-        border-radius: 6px;
+-        font-size: 13px;
+-    }
+-
+-    #dataCreateModal .modal-header {
+-        padding: 8px 15px;
+-    }
+-
+-    #dataCreateModal .modal-title {
+-        font-size: 14px;
+-        font-weight: 600;
+-    }
+-
+-    #dataCreateModal .modal-body {
+-        padding: 12px 15px;
+-    }
+-
+-    #dataCreateModal label {
+-        font-size: 12px;
+-        margin-bottom: 2px;
+-    }
+-
+-    #dataCreateModal .form-control,
+-    #dataCreateModal .form-select {
+-        font-size: 12px;
+-        padding: 4px 8px;
+-        height: 32px;
+-    }
+-
+-    #dataCreateModal textarea.form-control {
+-        height: auto;
+-        padding: 6px 8px;
+-    }
+-
+-    #dataCreateModal .mb-3 {
+-        margin-bottom: 8px !important;
+-    }
+-
+-    #dataCreateModal .invalid-feedback {
+-        font-size: 11px;
+-        margin-top: 2px;
+-    }
+-
+-    #dataCreateModal .modal-footer {
+-        padding: 8px 15px;
+-    }
+-
+-    #dataCreateModal .btn {
+-        font-size: 12px;
+-        padding: 5px 12px;
+-    }
+-
+-    #dataCreateModal .submit-btn {
+-        min-width: 90px;
+-    }
+-
+-    #dataCreateModal .close {
+-        font-size: 18px;
+-        padding: 0;
+-        margin: 0;
+-    }
+-</style>
++</template>
++@endsection
+ 
++@push('script_js')
+ <script>
+     // ---------- Account required state (Fund Bank + Bank selected hole) ----------
+     function isAccountRequired() {
+@@ -402,23 +407,26 @@
+                 processData: false,
+                 contentType: false,
+                 beforeSend: function() {
++                    $('.submit-btn').prop('disabled', true);
+                     $(".invalid-feedback").text("").hide();
+                 },
+                 success: function(response) {
+                     if (response.success) {
+-                        $("#dataCreateModalForm")[0].reset();
+-                        $("#dataCreateModal").modal("hide");
+                         window.location.href =
+                             "{{ route('cattel.index') }}?added-successfully=" +
+                             encodeURIComponent(response.message);
+                     }
+                 },
++                complete: function() {
++                    $('.submit-btn').prop('disabled', false);
++                },
+                 error: function(xhr) {
+                     if (xhr.status === 422) {
+                         let errors = xhr.responseJSON.errors;
+ 
+                         $.each(errors, function(field, messages) {
+-                            $('#dataCreateModalForm [name="' + field + '"]')
++                            const name = field.replace(/\.(\w+)/g, '[$1]');
++                            $('#dataCreateModalForm [name="' + name + '"]')
+                                 .closest('div')
+                                 .find('.invalid-feedback').first()
+                                 .text(messages[0]).show();
+@@ -427,6 +435,12 @@
+                         setTimeout(function() {
+                             $(".invalid-feedback").fadeOut();
+                         }, 4000);
++
++                        Swal.fire({
++                            icon: 'error',
++                            title: 'ফর্মটি ঠিক করুন',
++                            text: Object.values(errors)[0][0],
++                        });
+                     } else {
+                         Swal.fire({
+                             icon: 'error',
+@@ -439,11 +453,30 @@
+             });
+         });
+ 
+-        // Modal bondho hole form reset + bank fields clear
+-        $('#dataCreateModal').on('hidden.bs.modal', function() {
+-            $('#dataCreateModalForm')[0].reset();
+-            resetBankFields();
+-            checkPaymentType();
++    });
++
++    // ---------- Sather bachcha ----------
++    $(document).ready(function() {
++        let childIndex = 0;
++
++        function renumber() {
++            $('#childRows .child-title').each(function(i) {
++                $(this).text('বাচ্চা ' + (i + 1));
++            });
++        }
++
++        $('#addChild').on('click', function() {
++            const html = $('#childTemplate').html().replace(/__i__/g, childIndex++);
++            const $row = $(html);
++            $('#childRows').append($row);
++            $row.find('.child-no').val($('#childRows .child-row').length);
++            renumber();
++        });
++
++        $('#childRows').on('click', '.remove-child', function() {
++            $(this).closest('.child-row').remove();
++            renumber();
+         });
+     });
+ </script>
++@endpush
+diff --git a/resources/views/cattel/index.blade.php b/resources/views/cattel/index.blade.php
+index dffa956..e747431 100644
+--- a/resources/views/cattel/index.blade.php
++++ b/resources/views/cattel/index.blade.php
+@@ -45,9 +45,9 @@
+             <div class="col-md-12">
+                 <div class="card card-info card-outline">
+                     <div class="card-header">
+-                        <button class="btn btn-success pull-right" data-bs-toggle="modal" data-bs-target="#dataCreateModal">
++                        <a href="{{ route('cattel.create') }}" class="btn btn-success pull-right">
+                             <i class="fa fa-plus" aria-hidden="true"></i> গবাদি পশু ক্রয়
+-                        </button>
++                        </a>
+                         <div class="d-flex justify-content-between align-items-center">
+                             <h3 class="card-title">গবাদি পশু লিস্ট</h3>
+                             <button class="btn btn-success" onclick="window.history.back();">
+@@ -123,8 +123,6 @@
+         </div>
+     </div>
+ 
+-    @include('cattel.create')
+-
+     <div class="modal fade" id="dataEditModal" tabindex="-1" aria-hidden="true">
+         <div class="modal-dialog modal-lg">
+             <div class="modal-content" id="modalShow"

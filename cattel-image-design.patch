@@ -1,0 +1,332 @@
+diff --git a/app/Http/Controllers/CattelChildController.php b/app/Http/Controllers/CattelChildController.php
+index 02c6f5f..9e24842 100644
+--- a/app/Http/Controllers/CattelChildController.php
++++ b/app/Http/Controllers/CattelChildController.php
+@@ -166,6 +166,7 @@ class CattelChildController extends Controller
+ 
+ 
+         $request->validate([
++            'image'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+             'code'          => 'required|unique:cattel_children,code,' . $id,
+             'cattel_id'     => 'required|exists:cattels,id',
+             'birth_date'    => 'nullable|date',
+@@ -201,6 +202,9 @@ class CattelChildController extends Controller
+             ];
+ 
+             $oldBirthDate = $find->birth_date;
++            if ($request->hasFile('image')) {
++                $data['image'] = uploadImage($request->file('image'), 'cattel', 'cattel');
++            }
+             $find->update($data);
+ 
+             $findParent = Cattel::where('created_form_id', $find->id)->first();
+@@ -221,6 +225,9 @@ class CattelChildController extends Controller
+                 'status'          => $status,
+                 'updated_by'      => auth()->user()->id,
+             ];
++            if (isset($data['image'])) {
++                $newData['image'] = $data['image'];
++            }
+             $findParent->update($newData);
+             DB::commit();
+             return response()->json(['success' => true, 'message' => 'Data Updated Successfully!',]);
+diff --git a/app/Http/Controllers/CattelController.php b/app/Http/Controllers/CattelController.php
+index a1b38bd..49b03f1 100644
+--- a/app/Http/Controllers/CattelController.php
++++ b/app/Http/Controllers/CattelController.php
+@@ -263,7 +263,9 @@ class CattelController extends Controller
+             'purchase_date' => 'required|date',
+ 
+             // Sather bachcha (optional)
++            'image'                  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+             'children'               => 'nullable|array|max:20',
++            'children.*.image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+             'children.*.child_no'    => 'required|integer|min:1',
+             'children.*.category_id' => 'required|exists:cattel_categories,id',
+             'children.*.birth_date'  => 'nullable|date|before_or_equal:today',
+@@ -281,6 +283,7 @@ class CattelController extends Controller
+             $paymentStatus   = auth()->user()->role == 'SuperAdmin' ? 1 : 0;
+ 
+             $cattel = Cattel::create([
++                'image'            => $request->hasFile('image') ? uploadImage($request->file('image'), 'cattel', 'cattel') : null,
+                 'code'             => $request->code,
+                 'lactation_status' => $lactationStatus,
+                 'supplier_id'      => $request->supplier_id,
+@@ -316,8 +319,8 @@ class CattelController extends Controller
+                 'status'            => $paymentStatus,
+             ]);
+ 
+-            foreach ($request->input('children', []) as $child) {
+-                $this->storePurchasedChild($cattel, $child);
++            foreach ($request->input('children', []) as $i => $child) {
++                $this->storePurchasedChild($cattel, $child, $request->file("children.$i.image"));
+             }
+ 
+             DB::commit();
+@@ -336,11 +339,12 @@ class CattelController extends Controller
+      * Mayer sathe kena bachcha: cattel_children (insemination_id = null)
+      * + cattels (created_form_id = cattel_children.id)
+      */
+-    private function storePurchasedChild(Cattel $mother, array $child)
++    private function storePurchasedChild(Cattel $mother, array $child, $image = null)
+     {
+         $price = $child['price'] ?? 0;
+ 
+         $common = [
++            'image'          => $image ? uploadImage($image, 'cattel', 'cattel') : null,
+             'weight'         => $child['weight'],
+             'color'          => $child['color'] ?? null,
+             'animal_teeth'   => $child['animal_teeth'] ?? null,
+@@ -450,6 +454,7 @@ class CattelController extends Controller
+         $need       = $isFarmBorn ? 'nullable' : 'required';
+ 
+         $request->validate([
++            'image'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+             'code'          => 'required|unique:cattels,code,' . $id,
+             'supplier_id'   => $need . '|exists:cattel_suppliers,id',
+             'category_id'   => 'required|exists:cattel_categories,id',
+@@ -487,6 +492,14 @@ class CattelController extends Controller
+                 'updated_by'       => auth()->user()->id,
+             ]);
+ 
++            // notun chobi dile tobei bodlabe
++            if ($request->hasFile('image')) {
++                $find->update(['image' => uploadImage($request->file('image'), 'cattel', 'cattel')]);
++                if ($find->created_form_id) {
++                    CattelChild::where('id', $find->created_form_id)->update(['image' => $find->image]);
++                }
++            }
++
+             // Payment update (user dile save, na dile null)
+             $paymentData = [
+                 'date'              => $request->purchase_date,
+diff --git a/app/Http/Controllers/InseminationController.php b/app/Http/Controllers/InseminationController.php
+index 7ff62af..40c12c9 100644
+--- a/app/Http/Controllers/InseminationController.php
++++ b/app/Http/Controllers/InseminationController.php
+@@ -498,6 +498,7 @@ class InseminationController extends Controller
+     public function cattel_child_store(Request $request)
+     {
+         $request->validate([
++            'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+             'code'       => 'required|unique:cattels,code',
+             'child_no'   => 'required',
+             'cattel_id'  => 'required|exists:cattels,id',
+@@ -518,7 +519,10 @@ class InseminationController extends Controller
+ 
+             $lactationstatus = $request->category_id == 4 ? 2 : 3;
+ 
++            $image = $request->hasFile('image') ? uploadImage($request->file('image'), 'cattel', 'cattel') : null;
++
+             $cattelChild = CattelChild::create([
++                'image'           => $image,
+                 'cattel_id'       => $request->cattel_id,
+                 'insemination_id' => $request->insemination_id,
+                 'code'            => $request->code,
+@@ -549,6 +553,7 @@ class InseminationController extends Controller
+             $cattel_code = date('Y') . date('m') . date('d') . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+ 
+             $newCattel = Cattel::create([
++                'image'            => $image,
+                 'code'             => $cattel_code,
+                 'lactation_status' => $lactationstatus,
+                 'supplier_id'      => null,
+diff --git a/database/migrations/2026_12_23_000000_add_image_to_cattels_and_cattel_children.php b/database/migrations/2026_12_23_000000_add_image_to_cattels_and_cattel_children.php
+new file mode 100644
+index 0000000..24e6ffe
+--- /dev/null
++++ b/database/migrations/2026_12_23_000000_add_image_to_cattels_and_cattel_children.php
+@@ -0,0 +1,28 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++class AddImageToCattelsAndCattelChildren extends Migration
++{
++    public function up()
++    {
++        foreach (['cattels', 'cattel_children'] as $name) {
++            if (!Schema::hasColumn($name, 'image')) {
++                Schema::table($name, function (Blueprint $table) {
++                    $table->string('image')->nullable();
++                });
++            }
++        }
++    }
++
++    public function down()
++    {
++        foreach (['cattels', 'cattel_children'] as $name) {
++            Schema::table($name, function (Blueprint $table) {
++                $table->dropColumn('image');
++            });
++        }
++    }
++}
+diff --git a/resources/views/cattel/create.blade.php b/resources/views/cattel/create.blade.php
+index ce444ac..d0d49dc 100644
+--- a/resources/views/cattel/create.blade.php
++++ b/resources/views/cattel/create.blade.php
+@@ -2,16 +2,21 @@
+ 
+ @section('content')
+     <style>
+-        #cattelCreatePage { font-size: 13px; }
+-        #cattelCreatePage label { margin-bottom: 2px; }
++        #cattelCreatePage { font-size: 13px; padding: 4px 16px 24px; }
++        #cattelCreatePage .card-header { display: flex; align-items: center; padding: 12px 24px; }
++        #cattelCreatePage .card-header::after { display: none; } /* button ta kone jabar jonno */
++        #cattelCreatePage .card-body { padding: 20px 24px !important; }
++        #cattelCreatePage label { margin-bottom: 4px; }
++        #cattelCreatePage .form-control { border-radius: 6px; }
+         #cattelCreatePage .invalid-feedback { font-size: 11px; }
++        #cattelCreatePage .submit-btn { min-width: 140px; }
+     </style>
+ 
+-    <div class="container mt-2" id="cattelCreatePage">
++    <div class="container-fluid mt-2" id="cattelCreatePage">
+         <div class="card card-info card-outline">
+-            <div class="card-header d-flex justify-content-between align-items-center">
++            <div class="card-header">
+                 <h3 class="card-title">গবাদি পশু ক্রয় করুন</h3>
+-                <a href="{{ route('cattel.index') }}" class="btn btn-success ms-auto"><i class="fa fa-arrow-left"></i> পিছনে</a>
++                <a href="{{ route('cattel.index') }}" class="btn btn-success ml-auto ms-auto"><i class="fa fa-arrow-left"></i> পিছনে</a>
+             </div>
+             <div class="card-body">
+                 <form id="dataCreateModalForm" action="javascript:void(0)" method="POST" enctype="multipart/form-data">
+@@ -191,6 +196,12 @@
+                             <textarea name="note" id="note" placeholder="নোট" rows="2" class="form-control"></textarea>
+                             <div class="invalid-feedback"></div>
+                         </div>
++
++            <div class="col-md-6 mb-3">
++                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
++                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
++                <div class="invalid-feedback"></div>
++            </div>
+                     </div>
+ 
+                     {{-- ===== Sather bachcha (optional) ===== --}}
+@@ -205,7 +216,7 @@
+                         <div id="childRows"></div>
+                     </div>
+ 
+-                    <div class="text-end">
++                    <div class="d-flex justify-content-end border-top pt-3">
+                         <button type="submit" class="btn submit-btn btn-primary">যোগ করুন</button>
+                     </div>
+                 </form>
+@@ -269,6 +280,11 @@
+                 <input type="text" name="children[__i__][details]" class="form-control" >
+                 <div class="invalid-feedback"></div>
+             </div>
++            <div class="col-md-3 mb-3">
++                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
++                <input type="file" name="children[__i__][image]" accept="image/jpeg,image/png,image/webp" class="form-control-file">
++                <div class="invalid-feedback"></div>
++            </div>
+         </div>
+     </div>
+ </template>
+diff --git a/resources/views/cattel/edit.blade.php b/resources/views/cattel/edit.blade.php
+index b68b17a..6885c33 100644
+--- a/resources/views/cattel/edit.blade.php
++++ b/resources/views/cattel/edit.blade.php
+@@ -197,6 +197,15 @@
+             </div>
+         </div>
+ 
++            <div class="col-md-12 mb-3">
++                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
++                @if ($cattel->image)
++                    <img src="{{ asset('uploads/cattel/' . $cattel->image) }}" alt="বর্তমান ছবি" class="img-thumbnail mb-1 d-block" style="height:80px">
++                @endif
++                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
++                <div class="invalid-feedback"></div>
++            </div>
++
+         <div class="col-md-12 mb-3">
+             <label class="form-label fw-bold text-dark">স্ট্যাটাস:</label><br>
+             <label class="switch">
+diff --git a/resources/views/cattel/index.blade.php b/resources/views/cattel/index.blade.php
+index e747431..b2ed39a 100644
+--- a/resources/views/cattel/index.blade.php
++++ b/resources/views/cattel/index.blade.php
+@@ -225,7 +225,11 @@
+                         searchable: false,
+                         render: (data, type, row, meta) => meta.row + meta.settings._iDisplayStart + 1
+                     },
+-                    column('code'),
++                    {
++                        data: 'code',
++                        name: 'code',
++                        render: (data, type, row) => type === 'display' && row.image ? '<img src="{{ asset('uploads/cattel') }}/' + row.image + '" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 4px">' + data : data
++                    },
+                     column('purchase_date', r => stack(r.purchase_date, r.date_of_birth && 'জন্ম: ' + r
+                         .date_of_birth)),
+                     column('details', r => stack(r.details,
+diff --git a/resources/views/cattel_child/edit.blade.php b/resources/views/cattel_child/edit.blade.php
+index 792b9d5..3699d6c 100644
+--- a/resources/views/cattel_child/edit.blade.php
++++ b/resources/views/cattel_child/edit.blade.php
+@@ -89,6 +89,15 @@
+             </div>
+ 
+ 
++            <div class="col-md-12 mb-3">
++                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
++                @if ($cattel->image)
++                    <img src="{{ asset('uploads/cattel/' . $cattel->image) }}" alt="বর্তমান ছবি" class="img-thumbnail mb-1 d-block" style="height:80px">
++                @endif
++                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
++                <div class="invalid-feedback"></div>
++            </div>
++
+             <div class="col-md-12 mb-3">
+                 <label for="status" class="form-label fw-bold text-dark">স্ট্যাটাস:</label><br>
+ 
+diff --git a/resources/views/cattel_child/index.blade.php b/resources/views/cattel_child/index.blade.php
+index d5633af..5f84251 100644
+--- a/resources/views/cattel_child/index.blade.php
++++ b/resources/views/cattel_child/index.blade.php
+@@ -98,7 +98,8 @@
+                     }, // Index column
+                     {
+                         data: 'code',
+-                        name: 'code'
++                        name: 'code',
++                        render: (data, type, row) => type === 'display' && row.image ? '<img src="{{ asset('uploads/cattel') }}/' + row.image + '" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 4px">' + data : data
+                     },
+                     {
+                         data: 'insemination_no',
+diff --git a/resources/views/insemination/add_child.blade.php b/resources/views/insemination/add_child.blade.php
+index 73fe928..6f6d062 100644
+--- a/resources/views/insemination/add_child.blade.php
++++ b/resources/views/insemination/add_child.blade.php
+@@ -22,7 +22,7 @@
+                     </div>
+ 
+                     <div class="card-body p-3">
+-                        <form action="{{ route('cattel-child.store') }}" method="POST">
++                        <form action="{{ route('cattel-child.store') }}" method="POST" enctype="multipart/form-data">
+                             @csrf
+ 
+                             {{-- Insemination Info (read-only) --}}
+@@ -135,6 +135,15 @@
+                                     @enderror
+                                 </div>
+ 
++                                <div class="col-md-6 mb-3">
++                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
++                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
++                <div class="invalid-feedback"></div>
++            </div>
++                                @error('image')
++                                    <div class="col-12 text-danger">{{ $message }}</div>
++                                @enderror
++
+                                 <div class="col-md-6 mb-3">
+                                     <label for="color" class="form-label fw-bold text-dark">
+                                         পশুর রং

@@ -197,6 +197,15 @@
             </div>
         </div>
 
+            <div class="col-md-12 mb-3">
+                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
+                @if ($cattel->image)
+                    <img src="{{ asset('uploads/cattel/' . $cattel->image) }}" alt="বর্তমান ছবি" class="img-thumbnail mb-1 d-block" style="height:80px">
+                @endif
+                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
+                <div class="invalid-feedback"></div>
+            </div>
+
         <div class="col-md-12 mb-3">
             <label class="form-label fw-bold text-dark">স্ট্যাটাস:</label><br>
             <label class="switch">
