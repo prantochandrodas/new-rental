@@ -209,7 +209,7 @@
                         <div class="d-flex justify-content-between align-items-center flex-wrap">
                             <div>
                                 <strong>সাথের বাচ্চা</strong>
-                                <small class="text-muted d-block">পশুর সাথে বাচ্চা কেনা হলে যোগ করুন। দাম মায়ের মূল্যের সাথে ধরা থাকলে বাচ্চার মূল্য খালি রাখুন।</small>
+                                <small class="text-muted d-block">পশুর সাথে বাচ্চা কেনা হলে যোগ করুন। বাচ্চার আলাদা দাম দিলে সরবরাহকারীর পাওনায় যোগ হবে, মায়ের দামে ধরা থাকলে খালি রাখুন।</small>
                             </div>
                             <button type="button" class="btn btn-success" id="addChild"><i class="fa fa-plus"></i> বাচ্চা যোগ করুন</button>
                         </div>

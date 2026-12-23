@@ -1,6 +1,6 @@
 @php
     $payment = $cattel->payment;
-    $isFarmBorn = !empty($cattel->created_form_id); // ফার্মে জন্ম হলে true
+    $isFarmBorn = !empty($cattel->created_form_id) && empty($cattel->supplier_id); // ফার্মে জন্ম হলে true
     $chequeDate =
         $payment && $payment->cheque_issue_date
             ? \Carbon\Carbon::parse($payment->cheque_issue_date)->format('Y-m-d')
