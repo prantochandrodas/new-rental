@@ -1,0 +1,148 @@
+diff --git a/app/Http/Controllers/CattelChildController.php b/app/Http/Controllers/CattelChildController.php
+index 9e24842..6b3499f 100644
+--- a/app/Http/Controllers/CattelChildController.php
++++ b/app/Http/Controllers/CattelChildController.php
+@@ -118,7 +118,6 @@ class CattelChildController extends Controller
+             Cattel::create([
+                 'code'            => $cattel_code,
+                 'supplier_id'     =>  null,
+-                'category_id'     => $cattelParent->category_id,
+                 'breed_id'        => $cattelParent->breed_id,
+                 'weight'          => $request->weight,
+                 'color'           => $request->color,
+@@ -180,6 +179,14 @@ class CattelChildController extends Controller
+             $find = CattelChild::find($id);
+ 
+ 
++            // kena bachcha paid hole dam shudhu SuperAdmin bodlate parbe
++            $linked = Cattel::where('created_form_id', $find->id)->first();
++            if ($linked && $linked->supplier_id && $linked->paymentStatus == 1
++                && auth()->user()->role != 'SuperAdmin' && (float) $request->price != (float) $find->price) {
++                DB::rollBack();
++                return response()->json(['errors' => ['price' => ['পেমেন্ট হয়ে গেছে, দাম শুধু SuperAdmin বদলাতে পারবে।']]], 422);
++            }
++
+             $status = 0;
+             if (!$request->status) {
+                 $status = 0;
+@@ -229,6 +236,9 @@ class CattelChildController extends Controller
+                 $newData['image'] = $data['image'];
+             }
+             $findParent->update($newData);
++            if ($findParent->supplier_id && $findParent->payment) {
++                $findParent->payment->update(['amount' => $request->price]);
++            }
+             DB::commit();
+             return response()->json(['success' => true, 'message' => 'Data Updated Successfully!',]);
+         } catch (\Exception $e) {
+diff --git a/app/Http/Controllers/CattelController.php b/app/Http/Controllers/CattelController.php
+index 49b03f1..b60bff7 100644
+--- a/app/Http/Controllers/CattelController.php
++++ b/app/Http/Controllers/CattelController.php
+@@ -358,33 +358,40 @@ class CattelController extends Controller
+             'cattel_id'       => $mother->id,
+             'insemination_id' => null,
+             'child_no'        => $child['child_no'],
+-            'code'            => $this->nextCode(CattelChild::class),
++            'code'            => $code = $this->childCode($mother),
+             'birth_date'      => $child['birth_date'] ?? null,
+         ]);
+ 
+-        Cattel::create($common + [
+-            'code'             => $this->nextCode(Cattel::class),
+-            // supplier_id null: supplier ledger e dam ditiyo bar jog hobe na
+-            'supplier_id'      => null,
++        $childCattel = Cattel::create($common + [
++            'code'             => $code,
++            // mayer supplier-er paona te jog hobe
++            'supplier_id'      => $mother->supplier_id,
+             'category_id'      => $child['category_id'],
+             'breed_id'         => $mother->breed_id,
+             'lactation_status' => $child['category_id'] == 4 ? 2 : 3,
+             'date_of_birth'    => $child['birth_date'] ?? null,
+             'purchase_date'    => $mother->purchase_date,
+             'status'           => 1,
+-            'paymentStatus'    => 1,
++            'paymentStatus'    => $mother->paymentStatus,
+             'company_id'       => $mother->company_id,
+             'created_form_id'  => $cattelChild->id,
+         ]);
++
++        // mayer fund/bank/status soho, shudhu amount bachchar dam
++        $payment            = $mother->payment()->first()->replicate();
++        $payment->cattel_id = $childCattel->id;
++        $payment->amount    = $price;
++        $payment->save();
+     }
+ 
+-    private function nextCode(string $model)
++    // mayer code-01, -02 ... (cattels o cattel_children e eki code)
++    private function childCode(Cattel $mother)
+     {
+-        $number = (int) $model::max('id') + 1;
++        $number = CattelChild::where('cattel_id', $mother->id)->count();
+ 
+         do {
+-            $code = date('Ymd') . str_pad($number++, 4, '0', STR_PAD_LEFT);
+-        } while ($model::where('code', $code)->exists());
++            $code = $mother->code . '-' . str_pad(++$number, 2, '0', STR_PAD_LEFT);
++        } while (Cattel::where('code', $code)->exists() || CattelChild::where('code', $code)->exists());
+ 
+         return $code;
+     }
+@@ -399,7 +406,7 @@ class CattelController extends Controller
+         $data['breeds']     = CattelBreed::where('status', 1)->get();
+ 
+         // ফার্মে জন্ম হলে (created_form_id আছে) ফান্ড/ব্যাংক ডেটা লাগবে না
+-        $isFarmBorn = !empty($data['cattel']->created_form_id);
++        $isFarmBorn = !empty($data['cattel']->created_form_id) && empty($data['cattel']->supplier_id);
+ 
+         $data['isFarmBorn']        = $isFarmBorn;
+         $data['fund_data']         = collect();
+@@ -450,7 +457,8 @@ class CattelController extends Controller
+     public function update(Request $request, $id)
+     {
+         // Bachcha (created_form_id ache) hole supplier/fund lagbe na
+-        $isFarmBorn = !empty(Cattel::findOrFail($id)->created_form_id);
++        $current    = Cattel::findOrFail($id);
++        $isFarmBorn = !empty($current->created_form_id) && empty($current->supplier_id);
+         $need       = $isFarmBorn ? 'nullable' : 'required';
+ 
+         $request->validate([
+@@ -492,6 +500,11 @@ class CattelController extends Controller
+                 'updated_by'       => auth()->user()->id,
+             ]);
+ 
++            if ($find->created_form_id) {
++                CattelChild::where('id', $find->created_form_id)
++                    ->update(['price' => $request->price, 'weight' => $request->weight]);
++            }
++
+             // notun chobi dile tobei bodlabe
+             if ($request->hasFile('image')) {
+                 $find->update(['image' => uploadImage($request->file('image'), 'cattel', 'cattel')]);
+diff --git a/resources/views/cattel/create.blade.php b/resources/views/cattel/create.blade.php
+index d0d49dc..4dc7c9a 100644
+--- a/resources/views/cattel/create.blade.php
++++ b/resources/views/cattel/create.blade.php
+@@ -209,7 +209,7 @@
+                         <div class="d-flex justify-content-between align-items-center flex-wrap">
+                             <div>
+                                 <strong>সাথের বাচ্চা</strong>
+-                                <small class="text-muted d-block">পশুর সাথে বাচ্চা কেনা হলে যোগ করুন। দাম মায়ের মূল্যের সাথে ধরা থাকলে বাচ্চার মূল্য খালি রাখুন।</small>
++                                <small class="text-muted d-block">পশুর সাথে বাচ্চা কেনা হলে যোগ করুন। বাচ্চার আলাদা দাম দিলে সরবরাহকারীর পাওনায় যোগ হবে, মায়ের দামে ধরা থাকলে খালি রাখুন।</small>
+                             </div>
+                             <button type="button" class="btn btn-success" id="addChild"><i class="fa fa-plus"></i> বাচ্চা যোগ করুন</button>
+                         </div>
+diff --git a/resources/views/cattel/edit.blade.php b/resources/views/cattel/edit.blade.php
+index 6885c33..6f41d9b 100644
+--- a/resources/views/cattel/edit.blade.php
++++ b/resources/views/cattel/edit.blade.php
+@@ -1,6 +1,6 @@
+ @php
+     $payment = $cattel->payment;
+-    $isFarmBorn = !empty($cattel->created_form_id); // ফার্মে জন্ম হলে true
++    $isFarmBorn = !empty($cattel->created_form_id) && empty($cattel->supplier_id); // ফার্মে জন্ম হলে true
+     $chequeDate =
+         $payment && $payment->cheque_issue_date
+             ? \Carbon\Carbon::parse($payment->cheque_issue_date)->format('Y-m-d')

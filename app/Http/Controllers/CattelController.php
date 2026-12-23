@@ -96,6 +96,10 @@ class CattelController extends Controller
                     return '<span class="badge bg-secondary">Unknown</span>';
                 })
                 ->editColumn('payment_status', function ($row) {
+                    if ($row->isFarmBorn()) {
+                        return '';
+                    }
+
                     return $row->paymentStatus == 1
                         ? '<span class="badge bg-success">Paid</span>'
                         : '<span class="badge bg-danger">Unpaid</span>';
@@ -171,7 +175,7 @@ class CattelController extends Controller
                                 : '<button data-id="' . $row->id . '" class="toggle-status btn btn-sm btn-success"><i class="fa fa-arrow-up"></i></button>';
                         }
 
-                        if (!$isPaid) {
+                        if (!$isPaid && !$row->isFarmBorn()) {
                             $paymentBtn = '<button class="payment-accept btn btn-sm btn-primary"
                                 data-id="' . $row->id . '"
                                 data-code="' . e($row->code) . '"
@@ -358,35 +362,30 @@ class CattelController extends Controller
             'cattel_id'       => $mother->id,
             'insemination_id' => null,
             'child_no'        => $child['child_no'],
-            'code'            => $this->nextCode(CattelChild::class),
+            'code'            => $code = $mother->nextChildCode(),
             'birth_date'      => $child['birth_date'] ?? null,
         ]);
 
-        Cattel::create($common + [
-            'code'             => $this->nextCode(Cattel::class),
-            // supplier_id null: supplier ledger e dam ditiyo bar jog hobe na
-            'supplier_id'      => null,
+        $childCattel = Cattel::create($common + [
+            'code'             => $code,
+            // mayer supplier-er paona te jog hobe
+            'supplier_id'      => $mother->supplier_id,
             'category_id'      => $child['category_id'],
             'breed_id'         => $mother->breed_id,
             'lactation_status' => $child['category_id'] == 4 ? 2 : 3,
             'date_of_birth'    => $child['birth_date'] ?? null,
             'purchase_date'    => $mother->purchase_date,
             'status'           => 1,
-            'paymentStatus'    => 1,
+            'paymentStatus'    => $mother->paymentStatus,
             'company_id'       => $mother->company_id,
             'created_form_id'  => $cattelChild->id,
         ]);
-    }
 
-    private function nextCode(string $model)
-    {
-        $number = (int) $model::max('id') + 1;
-
-        do {
-            $code = date('Ymd') . str_pad($number++, 4, '0', STR_PAD_LEFT);
-        } while ($model::where('code', $code)->exists());
-
-        return $code;
+        // mayer fund/bank/status soho, shudhu amount bachchar dam
+        $payment            = $mother->payment()->first()->replicate();
+        $payment->cattel_id = $childCattel->id;
+        $payment->amount    = $price;
+        $payment->save();
     }
 
     public function edit($id)
@@ -399,7 +398,7 @@ class CattelController extends Controller
         $data['breeds']     = CattelBreed::where('status', 1)->get();
 
         // ফার্মে জন্ম হলে (created_form_id আছে) ফান্ড/ব্যাংক ডেটা লাগবে না
-        $isFarmBorn = !empty($data['cattel']->created_form_id);
+        $isFarmBorn = !empty($data['cattel']->created_form_id) && empty($data['cattel']->supplier_id);
 
         $data['isFarmBorn']        = $isFarmBorn;
         $data['fund_data']         = collect();
@@ -450,7 +449,8 @@ class CattelController extends Controller
     public function update(Request $request, $id)
     {
         // Bachcha (created_form_id ache) hole supplier/fund lagbe na
-        $isFarmBorn = !empty(Cattel::findOrFail($id)->created_form_id);
+        $current    = Cattel::findOrFail($id);
+        $isFarmBorn = !empty($current->created_form_id) && empty($current->supplier_id);
         $need       = $isFarmBorn ? 'nullable' : 'required';
 
         $request->validate([
@@ -491,6 +491,11 @@ class CattelController extends Controller
                 'status'           => $request->status ?: 0,
                 'updated_by'       => auth()->user()->id,
             ]);
+
+            if ($find->created_form_id) {
+                CattelChild::where('id', $find->created_form_id)
+                    ->update(['price' => $request->price, 'weight' => $request->weight]);
+            }
 
             // notun chobi dile tobei bodlabe
             if ($request->hasFile('image')) {

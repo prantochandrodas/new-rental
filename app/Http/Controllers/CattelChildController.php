@@ -118,7 +118,6 @@ class CattelChildController extends Controller
             Cattel::create([
                 'code'            => $cattel_code,
                 'supplier_id'     =>  null,
-                'category_id'     => $cattelParent->category_id,
                 'breed_id'        => $cattelParent->breed_id,
                 'weight'          => $request->weight,
                 'color'           => $request->color,
@@ -180,6 +179,14 @@ class CattelChildController extends Controller
             $find = CattelChild::find($id);
 
 
+            // kena bachcha paid hole dam shudhu SuperAdmin bodlate parbe
+            $linked = Cattel::where('created_form_id', $find->id)->first();
+            if ($linked && $linked->supplier_id && $linked->paymentStatus == 1
+                && auth()->user()->role != 'SuperAdmin' && (float) $request->price != (float) $find->price) {
+                DB::rollBack();
+                return response()->json(['errors' => ['price' => ['পেমেন্ট হয়ে গেছে, দাম শুধু SuperAdmin বদলাতে পারবে।']]], 422);
+            }
+
             $status = 0;
             if (!$request->status) {
                 $status = 0;
@@ -229,6 +236,9 @@ class CattelChildController extends Controller
                 $newData['image'] = $data['image'];
             }
             $findParent->update($newData);
+            if ($findParent->supplier_id && $findParent->payment) {
+                $findParent->payment->update(['amount' => $request->price]);
+            }
             DB::commit();
             return response()->json(['success' => true, 'message' => 'Data Updated Successfully!',]);
         } catch (\Exception $e) {

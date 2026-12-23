@@ -1,0 +1,41 @@
+diff --git a/resources/views/account/ledger/farm_ledger_list.blade.php b/resources/views/account/ledger/farm_ledger_list.blade.php
+index 2e4a4cf..557325c 100644
+--- a/resources/views/account/ledger/farm_ledger_list.blade.php
++++ b/resources/views/account/ledger/farm_ledger_list.blade.php
+@@ -207,29 +207,16 @@
+                                 <td style="border: none" class="text-right">{{ $income_subtotal }}</td>
+                             </tr>
+ 
+-                            {{-- Asset: Cattle Purchase --}}
++                            {{-- Asset: Cattle Purchase (shudhu total) --}}
+                             @if (count($cattels) !== 0)
++                                @php
++                                    $asset_total = $cattels->sum('price');
++                                    $total += $asset_total;
++                                    $total_receive += $asset_total;
++                                @endphp
+                                 <tr>
+-                                    <td style="border: none"><strong style="font-size: 14px">Asset (Cattle
++                                    <td style="border: none"><strong style="font-size: 14px">Total Asset (Cattle
+                                             Purchase)</strong></td>
+-                                    <td style="border: none"></td>
+-                                </tr>
+-                                @foreach ($cattels as $cattel)
+-                                    <tr>
+-                                        <td style="border: none">
+-                                            {{ date('d/m/Y', strtotime($cattel->purchase_date)) }} -
+-                                            {{ $cattel->code }}
+-                                        </td>
+-                                        <td style="border: none" class="text-right">{{ $cattel->price }}</td>
+-                                        @php
+-                                            $asset_total += $cattel->price;
+-                                            $total += $cattel->price;
+-                                            $total_receive += $cattel->price;
+-                                        @endphp
+-                                    </tr>
+-                                @endforeach
+-                                <tr>
+-                                    <td style="border: none"><strong>Total Asset</strong></td>
+                                     <td style="border: none" class="text-right">{{ $asset_total }}</td>
+                                 </tr>
+                             @endif
