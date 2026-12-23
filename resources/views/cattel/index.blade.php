@@ -45,9 +45,9 @@
             <div class="col-md-12">
                 <div class="card card-info card-outline">
                     <div class="card-header">
-                        <button class="btn btn-success pull-right" data-bs-toggle="modal" data-bs-target="#dataCreateModal">
+                        <a href="{{ route('cattel.create') }}" class="btn btn-success pull-right">
                             <i class="fa fa-plus" aria-hidden="true"></i> গবাদি পশু ক্রয়
-                        </button>
+                        </a>
                         <div class="d-flex justify-content-between align-items-center">
                             <h3 class="card-title">গবাদি পশু লিস্ট</h3>
                             <button class="btn btn-success" onclick="window.history.back();">
@@ -122,8 +122,6 @@
             </div>
         </div>
     </div>
-
-    @include('cattel.create')
 
     <div class="modal fade" id="dataEditModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg">

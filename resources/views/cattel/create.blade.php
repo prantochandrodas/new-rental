@@ -1,14 +1,19 @@
-<div class="modal fade" id="dataCreateModal" tabindex="-1" aria-labelledby="dataCreateModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content" style="background-color: #f8f9fa; border-radius: 8px; border: 1px solid #ddd;">
-            <div class="modal-header bg-info">
-                <h6 class="modal-title" id="dataCreateModalLabel" style="color: #ffffff;">গবাদি পশু ক্রয় করুন</h6>
-                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
+@extends('layouts.app')
 
-            <div class="modal-body">
+@section('content')
+    <style>
+        #cattelCreatePage { font-size: 13px; }
+        #cattelCreatePage label { margin-bottom: 2px; }
+        #cattelCreatePage .invalid-feedback { font-size: 11px; }
+    </style>
+
+    <div class="container mt-2" id="cattelCreatePage">
+        <div class="card card-info card-outline">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title">গবাদি পশু ক্রয় করুন</h3>
+                <a href="{{ route('cattel.index') }}" class="btn btn-success ms-auto"><i class="fa fa-arrow-left"></i> পিছনে</a>
+            </div>
+            <div class="card-body">
                 <form id="dataCreateModalForm" action="javascript:void(0)" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="row">
@@ -188,88 +193,88 @@
                         </div>
                     </div>
 
+                    {{-- ===== Sather bachcha (optional) ===== --}}
+                    <div class="border rounded bg-white p-2 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap">
+                            <div>
+                                <strong>সাথের বাচ্চা</strong>
+                                <small class="text-muted d-block">পশুর সাথে বাচ্চা কেনা হলে যোগ করুন। দাম মায়ের মূল্যের সাথে ধরা থাকলে বাচ্চার মূল্য খালি রাখুন।</small>
+                            </div>
+                            <button type="button" class="btn btn-success" id="addChild"><i class="fa fa-plus"></i> বাচ্চা যোগ করুন</button>
+                        </div>
+                        <div id="childRows"></div>
+                    </div>
+
                     <div class="text-end">
                         <button type="submit" class="btn submit-btn btn-primary">যোগ করুন</button>
                     </div>
                 </form>
             </div>
+        </div>
+    </div>
 
-            <div class="modal-footer" style="background-color: #f8f9fa; border-top: 1px solid #ccc;">
-                <button type="button" class="btn btn-default" data-bs-dismiss="modal">বন্ধ করুন</button>
+<template id="childTemplate">
+    <div class="child-row border-top mt-2 pt-2">
+        <div class="d-flex justify-content-between">
+            <strong class="child-title"></strong>
+            <button type="button" class="btn btn-danger remove-child" aria-label="বাচ্চা বাদ দিন"><i class="fa fa-trash"></i></button>
+        </div>
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">বাচ্চা নম্বর <span class="text-danger">*</span></label>
+                <select name="children[__i__][child_no]" class="form-control child-no">
+                    @for ($i = 1; $i <= 20; $i++)
+                        <option value="{{ $i }}">{{ $i }}</option>
+                    @endfor
+                </select>
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">লিঙ্গ/প্রকারভেদ <span class="text-danger">*</span></label>
+                <select name="children[__i__][category_id]" class="form-control">
+                    <option value="">একটি নির্বাচন করুন</option>
+                    @foreach ($categories as $item)
+                        <option value="{{ $item->id }}">{{ $item->name }}</option>
+                    @endforeach
+                </select>
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">জন্ম তারিখ</label>
+                <input type="date" name="children[__i__][birth_date]" class="form-control" max="{{ date('Y-m-d') }}">
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">ওজন (kg) <span class="text-danger">*</span></label>
+                <input type="number" name="children[__i__][weight]" class="form-control" min="0" step="0.01">
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">রং</label>
+                <input type="text" name="children[__i__][color]" class="form-control" >
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">দাঁত</label>
+                <input type="text" name="children[__i__][animal_teeth]" class="form-control" >
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">মূল্য (ঐচ্ছিক)</label>
+                <input type="number" name="children[__i__][price]" class="form-control" min="0" step="0.01">
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="form-label fw-bold">বিবরণ</label>
+                <input type="text" name="children[__i__][details]" class="form-control" >
+                <div class="invalid-feedback"></div>
             </div>
         </div>
     </div>
-</div>
+</template>
+@endsection
 
-<style>
-    #dataCreateModal .modal-dialog {
-        max-width: 900px;
-    }
-
-    #dataCreateModal .modal-content {
-        border-radius: 6px;
-        font-size: 13px;
-    }
-
-    #dataCreateModal .modal-header {
-        padding: 8px 15px;
-    }
-
-    #dataCreateModal .modal-title {
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    #dataCreateModal .modal-body {
-        padding: 12px 15px;
-    }
-
-    #dataCreateModal label {
-        font-size: 12px;
-        margin-bottom: 2px;
-    }
-
-    #dataCreateModal .form-control,
-    #dataCreateModal .form-select {
-        font-size: 12px;
-        padding: 4px 8px;
-        height: 32px;
-    }
-
-    #dataCreateModal textarea.form-control {
-        height: auto;
-        padding: 6px 8px;
-    }
-
-    #dataCreateModal .mb-3 {
-        margin-bottom: 8px !important;
-    }
-
-    #dataCreateModal .invalid-feedback {
-        font-size: 11px;
-        margin-top: 2px;
-    }
-
-    #dataCreateModal .modal-footer {
-        padding: 8px 15px;
-    }
-
-    #dataCreateModal .btn {
-        font-size: 12px;
-        padding: 5px 12px;
-    }
-
-    #dataCreateModal .submit-btn {
-        min-width: 90px;
-    }
-
-    #dataCreateModal .close {
-        font-size: 18px;
-        padding: 0;
-        margin: 0;
-    }
-</style>
-
+@push('script_js')
 <script>
     // ---------- Account required state (Fund Bank + Bank selected hole) ----------
     function isAccountRequired() {
@@ -402,23 +407,26 @@
                 processData: false,
                 contentType: false,
                 beforeSend: function() {
+                    $('.submit-btn').prop('disabled', true);
                     $(".invalid-feedback").text("").hide();
                 },
                 success: function(response) {
                     if (response.success) {
-                        $("#dataCreateModalForm")[0].reset();
-                        $("#dataCreateModal").modal("hide");
                         window.location.href =
                             "{{ route('cattel.index') }}?added-successfully=" +
                             encodeURIComponent(response.message);
                     }
+                },
+                complete: function() {
+                    $('.submit-btn').prop('disabled', false);
                 },
                 error: function(xhr) {
                     if (xhr.status === 422) {
                         let errors = xhr.responseJSON.errors;
 
                         $.each(errors, function(field, messages) {
-                            $('#dataCreateModalForm [name="' + field + '"]')
+                            const name = field.replace(/\.(\w+)/g, '[$1]');
+                            $('#dataCreateModalForm [name="' + name + '"]')
                                 .closest('div')
                                 .find('.invalid-feedback').first()
                                 .text(messages[0]).show();
@@ -427,6 +435,12 @@
                         setTimeout(function() {
                             $(".invalid-feedback").fadeOut();
                         }, 4000);
+
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'ফর্মটি ঠিক করুন',
+                            text: Object.values(errors)[0][0],
+                        });
                     } else {
                         Swal.fire({
                             icon: 'error',
@@ -439,11 +453,30 @@
             });
         });
 
-        // Modal bondho hole form reset + bank fields clear
-        $('#dataCreateModal').on('hidden.bs.modal', function() {
-            $('#dataCreateModalForm')[0].reset();
-            resetBankFields();
-            checkPaymentType();
+    });
+
+    // ---------- Sather bachcha ----------
+    $(document).ready(function() {
+        let childIndex = 0;
+
+        function renumber() {
+            $('#childRows .child-title').each(function(i) {
+                $(this).text('বাচ্চা ' + (i + 1));
+            });
+        }
+
+        $('#addChild').on('click', function() {
+            const html = $('#childTemplate').html().replace(/__i__/g, childIndex++);
+            const $row = $(html);
+            $('#childRows').append($row);
+            $row.find('.child-no').val($('#childRows .child-row').length);
+            renumber();
+        });
+
+        $('#childRows').on('click', '.remove-child', function() {
+            $(this).closest('.child-row').remove();
+            renumber();
         });
     });
 </script>
+@endpush

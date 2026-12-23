@@ -200,6 +200,7 @@ class CattelChildController extends Controller
                 'updated_by'          => auth()->user()->id,
             ];
 
+            $oldBirthDate = $find->birth_date;
             $find->update($data);
 
             $findParent = Cattel::where('created_form_id', $find->id)->first();
@@ -215,7 +216,8 @@ class CattelChildController extends Controller
                 'price'           => $request->price,
                 'note'            => $request->note,
                 'date_of_birth'   => $request->birth_date,
-                'purchase_date'   => $request->birth_date,
+                // mayer sathe kena bachchar purchase_date bodlabe na
+                'purchase_date'   => $findParent->purchase_date == $oldBirthDate ? $request->birth_date : $findParent->purchase_date,
                 'status'          => $status,
                 'updated_by'      => auth()->user()->id,
             ];
