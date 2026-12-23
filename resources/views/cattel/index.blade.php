@@ -225,7 +225,11 @@
                         searchable: false,
                         render: (data, type, row, meta) => meta.row + meta.settings._iDisplayStart + 1
                     },
-                    column('code'),
+                    {
+                        data: 'code',
+                        name: 'code',
+                        render: (data, type, row) => type === 'display' && row.image ? '<img src="{{ asset('uploads/cattel') }}/' + row.image + '" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 4px">' + data : data
+                    },
                     column('purchase_date', r => stack(r.purchase_date, r.date_of_birth && 'জন্ম: ' + r
                         .date_of_birth)),
                     column('details', r => stack(r.details,

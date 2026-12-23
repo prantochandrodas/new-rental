@@ -166,6 +166,7 @@ class CattelChildController extends Controller
 
 
         $request->validate([
+            'image'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'code'          => 'required|unique:cattel_children,code,' . $id,
             'cattel_id'     => 'required|exists:cattels,id',
             'birth_date'    => 'nullable|date',
@@ -201,6 +202,9 @@ class CattelChildController extends Controller
             ];
 
             $oldBirthDate = $find->birth_date;
+            if ($request->hasFile('image')) {
+                $data['image'] = uploadImage($request->file('image'), 'cattel', 'cattel');
+            }
             $find->update($data);
 
             $findParent = Cattel::where('created_form_id', $find->id)->first();
@@ -221,6 +225,9 @@ class CattelChildController extends Controller
                 'status'          => $status,
                 'updated_by'      => auth()->user()->id,
             ];
+            if (isset($data['image'])) {
+                $newData['image'] = $data['image'];
+            }
             $findParent->update($newData);
             DB::commit();
             return response()->json(['success' => true, 'message' => 'Data Updated Successfully!',]);

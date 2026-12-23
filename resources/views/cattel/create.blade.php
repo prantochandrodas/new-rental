@@ -2,16 +2,21 @@
 
 @section('content')
     <style>
-        #cattelCreatePage { font-size: 13px; }
-        #cattelCreatePage label { margin-bottom: 2px; }
+        #cattelCreatePage { font-size: 13px; padding: 4px 16px 24px; }
+        #cattelCreatePage .card-header { display: flex; align-items: center; padding: 12px 24px; }
+        #cattelCreatePage .card-header::after { display: none; } /* button ta kone jabar jonno */
+        #cattelCreatePage .card-body { padding: 20px 24px !important; }
+        #cattelCreatePage label { margin-bottom: 4px; }
+        #cattelCreatePage .form-control { border-radius: 6px; }
         #cattelCreatePage .invalid-feedback { font-size: 11px; }
+        #cattelCreatePage .submit-btn { min-width: 140px; }
     </style>
 
-    <div class="container mt-2" id="cattelCreatePage">
+    <div class="container-fluid mt-2" id="cattelCreatePage">
         <div class="card card-info card-outline">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header">
                 <h3 class="card-title">গবাদি পশু ক্রয় করুন</h3>
-                <a href="{{ route('cattel.index') }}" class="btn btn-success ms-auto"><i class="fa fa-arrow-left"></i> পিছনে</a>
+                <a href="{{ route('cattel.index') }}" class="btn btn-success ml-auto ms-auto"><i class="fa fa-arrow-left"></i> পিছনে</a>
             </div>
             <div class="card-body">
                 <form id="dataCreateModalForm" action="javascript:void(0)" method="POST" enctype="multipart/form-data">
@@ -191,6 +196,12 @@
                             <textarea name="note" id="note" placeholder="নোট" rows="2" class="form-control"></textarea>
                             <div class="invalid-feedback"></div>
                         </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
+                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
+                <div class="invalid-feedback"></div>
+            </div>
                     </div>
 
                     {{-- ===== Sather bachcha (optional) ===== --}}
@@ -205,7 +216,7 @@
                         <div id="childRows"></div>
                     </div>
 
-                    <div class="text-end">
+                    <div class="d-flex justify-content-end border-top pt-3">
                         <button type="submit" class="btn submit-btn btn-primary">যোগ করুন</button>
                     </div>
                 </form>
@@ -267,6 +278,11 @@
             <div class="col-md-3 mb-2">
                 <label class="form-label fw-bold">বিবরণ</label>
                 <input type="text" name="children[__i__][details]" class="form-control" >
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
+                <input type="file" name="children[__i__][image]" accept="image/jpeg,image/png,image/webp" class="form-control-file">
                 <div class="invalid-feedback"></div>
             </div>
         </div>

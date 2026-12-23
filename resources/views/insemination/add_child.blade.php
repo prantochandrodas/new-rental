@@ -22,7 +22,7 @@
                     </div>
 
                     <div class="card-body p-3">
-                        <form action="{{ route('cattel-child.store') }}" method="POST">
+                        <form action="{{ route('cattel-child.store') }}" method="POST" enctype="multipart/form-data">
                             @csrf
 
                             {{-- Insemination Info (read-only) --}}
@@ -134,6 +134,15 @@
                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
                                 </div>
+
+                                <div class="col-md-6 mb-3">
+                <label class="form-label fw-bold text-dark">ছবি <small class="text-muted">(সর্বোচ্চ 2MB)</small></label>
+                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control-file">
+                <div class="invalid-feedback"></div>
+            </div>
+                                @error('image')
+                                    <div class="col-12 text-danger">{{ $message }}</div>
+                                @enderror
 
                                 <div class="col-md-6 mb-3">
                                     <label for="color" class="form-label fw-bold text-dark">

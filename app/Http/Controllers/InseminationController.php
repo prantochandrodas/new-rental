@@ -498,6 +498,7 @@ class InseminationController extends Controller
     public function cattel_child_store(Request $request)
     {
         $request->validate([
+            'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'code'       => 'required|unique:cattels,code',
             'child_no'   => 'required',
             'cattel_id'  => 'required|exists:cattels,id',
@@ -518,7 +519,10 @@ class InseminationController extends Controller
 
             $lactationstatus = $request->category_id == 4 ? 2 : 3;
 
+            $image = $request->hasFile('image') ? uploadImage($request->file('image'), 'cattel', 'cattel') : null;
+
             $cattelChild = CattelChild::create([
+                'image'           => $image,
                 'cattel_id'       => $request->cattel_id,
                 'insemination_id' => $request->insemination_id,
                 'code'            => $request->code,
@@ -549,6 +553,7 @@ class InseminationController extends Controller
             $cattel_code = date('Y') . date('m') . date('d') . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
 
             $newCattel = Cattel::create([
+                'image'            => $image,
                 'code'             => $cattel_code,
                 'lactation_status' => $lactationstatus,
                 'supplier_id'      => null,
