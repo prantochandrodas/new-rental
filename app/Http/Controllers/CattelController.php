@@ -96,6 +96,10 @@ class CattelController extends Controller
                     return '<span class="badge bg-secondary">Unknown</span>';
                 })
                 ->editColumn('payment_status', function ($row) {
+                    if ($row->isFarmBorn()) {
+                        return '';
+                    }
+
                     return $row->paymentStatus == 1
                         ? '<span class="badge bg-success">Paid</span>'
                         : '<span class="badge bg-danger">Unpaid</span>';
@@ -171,7 +175,7 @@ class CattelController extends Controller
                                 : '<button data-id="' . $row->id . '" class="toggle-status btn btn-sm btn-success"><i class="fa fa-arrow-up"></i></button>';
                         }
 
-                        if (!$isPaid) {
+                        if (!$isPaid && !$row->isFarmBorn()) {
                             $paymentBtn = '<button class="payment-accept btn btn-sm btn-primary"
                                 data-id="' . $row->id . '"
                                 data-code="' . e($row->code) . '"
@@ -358,7 +362,7 @@ class CattelController extends Controller
             'cattel_id'       => $mother->id,
             'insemination_id' => null,
             'child_no'        => $child['child_no'],
-            'code'            => $code = $this->childCode($mother),
+            'code'            => $code = $mother->nextChildCode(),
             'birth_date'      => $child['birth_date'] ?? null,
         ]);
 
@@ -382,18 +386,6 @@ class CattelController extends Controller
         $payment->cattel_id = $childCattel->id;
         $payment->amount    = $price;
         $payment->save();
-    }
-
-    // mayer code-01, -02 ... (cattels o cattel_children e eki code)
-    private function childCode(Cattel $mother)
-    {
-        $number = CattelChild::where('cattel_id', $mother->id)->count();
-
-        do {
-            $code = $mother->code . '-' . str_pad(++$number, 2, '0', STR_PAD_LEFT);
-        } while (Cattel::where('code', $code)->exists() || CattelChild::where('code', $code)->exists());
-
-        return $code;
     }
 
     public function edit($id)

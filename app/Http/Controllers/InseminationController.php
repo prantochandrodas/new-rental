@@ -432,10 +432,7 @@ class InseminationController extends Controller
 
         $data['seed_name'] = $this->seedName($data['selected']);
 
-        $lastCattel = CattelChild::latest('id')->first();
-        $nextNumber = $lastCattel ? ((int) $lastCattel->id + 1) : 1;
-
-        $data['cattel_code'] = date('Y') . date('m') . date('d') . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+        $data['cattel_code'] = Cattel::findOrFail($data['selected']->cattel_id)->nextChildCode();
 
         $data['categories'] = CattelCategory::where('status', 1)->get();
         $data['fund_data']  = Fund::where('status', 1)->get();
@@ -499,7 +496,6 @@ class InseminationController extends Controller
     {
         $request->validate([
             'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'code'       => 'required|unique:cattels,code',
             'child_no'   => 'required',
             'cattel_id'  => 'required|exists:cattels,id',
             'birth_date' => 'nullable|date',
@@ -525,7 +521,7 @@ class InseminationController extends Controller
                 'image'           => $image,
                 'cattel_id'       => $request->cattel_id,
                 'insemination_id' => $request->insemination_id,
-                'code'            => $request->code,
+                'code'            => $code = $cattelParent->nextChildCode(),
                 'child_no'        => $request->child_no,
                 'birth_date'      => $request->birth_date,
                 'color'           => $request->color,
@@ -548,13 +544,9 @@ class InseminationController extends Controller
                 ->where('status', '!=', 4)
                 ->update(['status' => 5]);
 
-            $lastCattel = Cattel::latest('id')->first();
-            $nextNumber = $lastCattel ? ((int) $lastCattel->id + 1) : 1;
-            $cattel_code = date('Y') . date('m') . date('d') . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
-
             $newCattel = Cattel::create([
                 'image'            => $image,
-                'code'             => $cattel_code,
+                'code'             => $code,
                 'lactation_status' => $lactationstatus,
                 'supplier_id'      => null,
                 'category_id'      => $request->category_id ?: $cattelParent->category_id,
@@ -569,7 +561,6 @@ class InseminationController extends Controller
                 'date_of_birth'    => $request->birth_date,
                 'purchase_date'    => $request->birth_date,
                 'status'           => 1,
-                'paymentStatus'    => 1,
                 'created_form_id'  => $cattelChild->id,
                 'company_id'       => session()->get('company_id'),
                 'created_by'       => auth()->user()->id,
