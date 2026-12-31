@@ -12,9 +12,9 @@
         <div class="row">
 
             <div class="col-md-12 mb-3">
-                <label for="cattel_id" class="form-label fw-bold text-dark">গবাদি পশু: <span
+                <label for="edit_cattel_id" class="form-label fw-bold text-dark">গবাদি পশু: <span
                         class="text-danger">*</span></label>
-                <select name="cattel_id" id="cattel_id" class="form-control">
+                <select name="cattel_id" id="edit_cattel_id" class="form-control">
                     <option value="">গবাদি পশু নির্বাচন করুন</option>
                     @foreach ($cattel as $item)
                         <option value="{{ $item->id }}" {{ $data->cattel_id == $item->id ? 'selected' : '' }}>

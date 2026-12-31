@@ -108,8 +108,37 @@
 
 @push('script_js')
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+    <style>
+        .select2-container .select2-selection--single {
+            height: 38px;
+            border: 1px solid #ced4da;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+    </style>
     <script>
         $(document).ready(function() {
+            // Create modal er select2
+            $('#dataCreateModal #cattel_id').select2({
+                dropdownParent: $('#dataCreateModal'),
+                width: '100%'
+            });
+
+            // Modal bondho hole form + select2 reset
+            $('#dataCreateModal').on('hidden.bs.modal', function() {
+                $('#dataCreateModalForm')[0].reset();
+                $('#dataCreateModal #cattel_id').val('').trigger('change');
+                $('#dataCreateModal .invalid-feedback').text('').hide();
+            });
+
             $('#milkEntriesTable').DataTable({
                 processing: true,
                 serverSide: true,
@@ -161,6 +190,11 @@
                     type: 'GET',
                     success: function(response) {
                         $('#modalShow').html(response);
+                        // AJAX diye asha edit form e select2
+                        $('#edit_cattel_id').select2({
+                            dropdownParent: $('#dataEditModal'),
+                            width: '100%'
+                        });
                         $('#dataEditModal').modal('show');
                     }
                 })
