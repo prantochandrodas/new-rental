@@ -5,6 +5,11 @@ namespace App\Http\Controllers;
 use Session;
 use App\Models\Income;
 use App\Models\Company;
+use App\Models\Cattel;
+use App\Models\CattelPurchasePayment;
+use App\Models\CattelSalePayment;
+use App\Models\FundTransfer;
+use App\Models\PurchaseBillPayment;
 use App\Models\CustomerType;
 use App\Models\Expense;
 use App\Models\FundLog;
@@ -464,6 +469,9 @@ class HomeController extends Controller
                 ->sum('amount');
 
             $data['totalOtherBalance'] = $newOtherIncomeAmount - $newOtherExpenseAmount;
+            // হাতে নগদ: central ledger (আজকের তারিখ) এর Total Balance
+            $data['centralCashInHand'] = $this->centralCashInHand();
+
             return view('home', $data);
         } else {
             if (auth()->user()->company_id != null  && auth()->user()->role != 'SuperAdmin') {
@@ -487,6 +495,48 @@ class HomeController extends Controller
 
 
         //dd(auth()->user()->company_name);
+    }
+
+    /**
+     * LedgerController::centralListView + central_ledger_list.blade.php এর
+     * হিসাব, start_date = end_date = আজ। Ledger এর condition বদলালে এখানেও বদলাতে হবে।
+     */
+    private function centralCashInHand()
+    {
+        $today = date('Y-m-d');
+
+        // ================= Opening Balance (আজকের আগে) ================= //
+        $opening =
+            FundTransfer::where('transaction_date', '<', $today)->where('to_fund_id', '2')->where('status', 1)->sum('transaction_amount')
+            + FundTransfer::where('transaction_date', '<', $today)->where('from_fund_id', '2')->where('status', 1)->sum('transaction_amount')
+            + RentalPayment::where('payment_status', 1)->where('date', '<', $today)->sum('amount')
+            + SalesPayment::where('payment_date', '<', $today)->where('status', 1)->sum('amount')
+            + Income::where('payment_date', '<', $today)->where('status', 1)->sum('amount')
+            + Cattel::where('company_id', 2)->where('status', 1)->where('purchase_date', '<', $today)->sum('price')
+            + CattelSalePayment::where('status', 1)->where('date', '<', $today)->sum('amount')
+            - Expense::where('payment_date', '<', $today)->where('status', 1)->sum('amount')
+            - CattelPurchasePayment::where('status', 1)->where('date', '<', $today)->sum('amount')
+            - PurchaseBillPayment::where('status', 1)->where('date', '<', $today)->sum('amount');
+
+        // ================= আজকের আয় ================= //
+        // অগ্রিম কর্তন ledger এ আয় ও ব্যয় দুই দিকেই আছে, তাই এখানে লাগবে না
+        $income =
+            RentalPayment::where('payment_status', 1)->whereBetween('date', [$today, $today])->sum('amount')
+            + Income::where('company_id', 1)->whereIn('income_type', ['opening_balance', 'general'])
+                ->whereBetween('payment_date', [$today, $today])->where('status', 1)->sum('amount')
+            + Income::whereIn('company_id', [2, 3, 4])->whereBetween('payment_date', [$today, $today])->where('status', 1)->sum('amount')
+            + SalesPayment::whereBetween('payment_date', [$today, $today])->where('status', 1)
+                ->where('fund_id', 2)->whereIn('distributor_id', [1, 2, 3, 4, 5, 6, 7])->sum('amount')
+            + Cattel::where('company_id', 2)->where('status', 1)->whereBetween('purchase_date', [$today, $today])->sum('price')
+            + CattelSalePayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount');
+
+        // ================= আজকের ব্যয় ================= //
+        $expense =
+            Expense::whereIn('company_id', [1, 2, 3, 4])->whereBetween('payment_date', [$today, $today])->where('status', 1)->sum('amount')
+            + CattelPurchasePayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount')
+            + PurchaseBillPayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount');
+
+        return round($opening + $income - $expense, 2);
     }
 
     public function select_company($company_id)
