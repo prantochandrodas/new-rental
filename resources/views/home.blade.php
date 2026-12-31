@@ -956,22 +956,13 @@
                                     </div>
                                 </div>
                                 {{-- @dd($totalFarmIncome) --}}
-                                @php
-                                    $cashInHand =
-                                        $allRentalPaymentAmount +
-                                        $totalFarmIncome +
-                                        $totalSchoolBalance +
-                                        $allrentOtherIncomePaymentAmount -
-                                        $allrentExpenseAmount +
-                                        $totalOtherBalance;
-                                @endphp
                                 <div class="col-md-4 col-xl-3">
                                     <div class="card bg-c-cyan order-card">
                                         <div class="card-block">
                                             <h6 class="m-b-20">হাতে নগদ</h6>
 
                                             <h2 class="text-right" style="margin-top:45px;"><span class="f-left"
-                                                    style="font-weight: bolder; font-size:35px">&#2547;</span></i><span>{{ $cashInHand ?? 0 }}</span>
+                                                    style="font-weight: bolder; font-size:35px">&#2547;</span></i><span>{{ $centralCashInHand }}</span>
                                             </h2>
                                         </div>
                                     </div>
