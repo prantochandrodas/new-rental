@@ -412,7 +412,7 @@ class HomeController extends Controller
                 ''
             );
             $newSchoolExpenseAmount = number_format(
-                Expense::where('company_id', 3)->sum('amount'),
+                Expense::where('company_id', 3)->where('status', 1)->sum('amount'),
                 0,
                 '',
                 ''
@@ -421,7 +421,7 @@ class HomeController extends Controller
             $newSchoolIncomeAmount = number_format(Income::where('status', 1)->where('company_id', 3)
                 ->sum('amount'), 0, '', '');
             $newcowFarmExpenseAmount = Expense::where('status', 1)->where('company_id', 2)->sum('amount');
-            $newSalesPaymentAmount = SalesPayment::sum('amount');
+            $newSalesPaymentAmount = SalesPayment::where('status', 1)->sum('amount');
             $data['totalFarmIncome'] = $newFarmOtherIncomePaymentAmount + $newSalesPaymentAmount - $newcowFarmExpenseAmount;
             $data['totalSchoolBalance'] = $newSchoolIncomeAmount - $newSchoolExpenseAmount;
             $vacReminderCount = 0;
@@ -449,6 +449,21 @@ class HomeController extends Controller
             $data['vacReminderCount']   = $vacReminderCount;
             $data['stockReminderCount'] = $stockReminderCount;
             $data['totalReminderCount'] = $vacReminderCount + $stockReminderCount;
+
+
+            $newOtherIncomeAmount = Income::where('status', 1)
+                ->where(function ($q) {
+                    $q->whereNotIn('company_id', [1, 2, 3])->orWhereNull('company_id');
+                })
+                ->sum('amount');
+
+            $newOtherExpenseAmount = Expense::where('status', 1)
+                ->where(function ($q) {
+                    $q->whereNotIn('company_id', [1, 2, 3])->orWhereNull('company_id');
+                })
+                ->sum('amount');
+
+            $data['totalOtherBalance'] = $newOtherIncomeAmount - $newOtherExpenseAmount;
             return view('home', $data);
         } else {
             if (auth()->user()->company_id != null  && auth()->user()->role != 'SuperAdmin') {

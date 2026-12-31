@@ -448,11 +448,11 @@ class LedgerController extends Controller
         $prev_balance = 0;
         $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', $start_date)->where('to_fund_id', '2')->where('company_id', 4)->where('status', 1)->sum('transaction_amount');
         $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', $start_date)->where('from_fund_id', '2')->where('company_id', 4)->where('status', 1)->sum('transaction_amount');
-        $data['prev_incomes']            = Income::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('fund_id', '2')->where('company_id', 4)->sum('amount');
-        $data['prev_rental_incomes']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', 4)->sum('amount');
-        $data['prev_rental_incomes_advance']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', 4)->sum('advance_deduction');
-        $data['prev_expenses']           = Expense::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('fund_id', '2')->where('company_id', 4)->sum('amount');
-        $data['prev_payment']             = Payment::where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 4)->where('fund_id', '2')->sum('amount');
+        $data['prev_incomes']            = Income::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 4)->sum('amount');
+        $data['prev_rental_incomes']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', 4)->sum('amount');
+        $data['prev_rental_incomes_advance']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', 4)->sum('advance_deduction');
+        $data['prev_expenses']           = Expense::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 4)->sum('amount');
+        $data['prev_payment']             = Payment::where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 4)->sum('amount');
 
 
         if ($data['prev_fund_transfer']) {
@@ -568,11 +568,11 @@ class LedgerController extends Controller
 
         $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('to_fund_id', '2')->sum('transaction_amount');
         $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('from_fund_id', '2')->sum('transaction_amount');
-        $data['prev_incomes']             = Income::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
-        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', date('Y-m-d'))->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_incomes']             = Income::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', date('Y-m-d'))->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', Session::get('company_id'))->sum('amount');
 
-        $data['prev_expenses']            = Expense::with('category', 'head')->where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
-        $data['prev_payment']             = Payment::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
+        $data['prev_expenses']            = Expense::with('category', 'head')->where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_payment']             = Payment::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
         $data['prev_sale_income']         = SalesPayment::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
 
         if ($data['prev_fund_transfer']) {
@@ -636,11 +636,11 @@ class LedgerController extends Controller
         $prev_balance = 0;
         $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', $start_date)->where('to_fund_id', '2')->where('company_id', 1)->where('status', 1)->sum('transaction_amount');
         $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', $start_date)->where('from_fund_id', '2')->where('company_id', 1)->where('status', 1)->sum('transaction_amount');
-        $data['prev_incomes']            = Income::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('fund_id', '2')->where('company_id', 1)->sum('amount');
-        $data['prev_rental_incomes']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', 1)->sum('amount');
-        $data['prev_rental_incomes_advance']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', 1)->sum('advance_deduction');
-        $data['prev_expenses']           = Expense::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('fund_id', '2')->where('company_id', 1)->sum('amount');
-        $data['prev_payment']             = Payment::where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 1)->where('fund_id', '2')->sum('amount');
+        $data['prev_incomes']            = Income::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 1)->sum('amount');
+        $data['prev_rental_incomes']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', 1)->sum('amount');
+        $data['prev_rental_incomes_advance']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', 1)->sum('advance_deduction');
+        $data['prev_expenses']           = Expense::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 1)->sum('amount');
+        $data['prev_payment']             = Payment::where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', 1)->sum('amount');
 
 
         if ($data['prev_fund_transfer']) {
@@ -757,11 +757,11 @@ class LedgerController extends Controller
 
         $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('to_fund_id', '2')->sum('transaction_amount');
         $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('from_fund_id', '2')->sum('transaction_amount');
-        $data['prev_incomes']             = Income::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
-        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', date('Y-m-d'))->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_incomes']             = Income::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', date('Y-m-d'))->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', Session::get('company_id'))->sum('amount');
 
-        $data['prev_expenses']            = Expense::with('category', 'head')->where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
-        $data['prev_payment']             = Payment::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
+        $data['prev_expenses']            = Expense::with('category', 'head')->where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_payment']             = Payment::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
         $data['prev_sale_income']         = SalesPayment::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
 
         if ($data['prev_fund_transfer']) {
@@ -905,12 +905,12 @@ class LedgerController extends Controller
 
         $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('to_fund_id', '2')->sum('transaction_amount');
         $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('from_fund_id', '2')->sum('transaction_amount');
-        $data['prev_incomes']             = Income::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('fund_id', '2')->sum('amount');
-        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', date('Y-m-d'))->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', Session::get('company_id'))->sum('amount');
+        $data['prev_incomes']             = Income::where('payment_date', '<', date('Y-m-d'))->where('status', 1)->sum('amount');
+        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', date('Y-m-d'))->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', Session::get('company_id'))->sum('amount');
 
-        $data['prev_expenses']            = Expense::with('category', 'head')->where('payment_date', '<', date('Y-m-d'))->where('status', 1)->where('fund_id', '2')->sum('amount');
+        $data['prev_expenses']            = Expense::with('category', 'head')->where('payment_date', '<', date('Y-m-d'))->where('status', 1)->sum('amount');
 
-        // $data['prev_land_sale']           = LandPayment::with('landSale')->where('pay_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
+        // $data['prev_land_sale']           = LandPayment::with('landSale')->where('pay_date', '<', date('Y-m-d'))->where('company_id', Session::get('company_id'))->sum('amount');
 
         if ($data['prev_fund_transfer']) {
             $prev_balance  += $data['prev_fund_transfer'];
@@ -1103,9 +1103,9 @@ class LedgerController extends Controller
     //     $prev_balance = 0;
     //     $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', $start_date)->where('to_fund_id', '2')->where('status', 1)->sum('transaction_amount');
     //     $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', $start_date)->where('from_fund_id', '2')->where('status', 1)->sum('transaction_amount');
-    //     $data['prev_rental_incomes']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->sum('amount');
-    //     $data['prev_incomes']            = Income::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('fund_id', '2')->sum('amount');
-    //     $data['prev_rental_incomes_advance']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('fund_id', '2')->where('company_id', 1)->sum('advance_deduction');
+    //     $data['prev_rental_incomes']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->sum('amount');
+    //     $data['prev_incomes']            = Income::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->sum('amount');
+    //     $data['prev_rental_incomes_advance']     = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->with('bill', 'renter', 'bill.property', 'bill.unit')->where('company_id', 1)->sum('advance_deduction');
     //     $data['prev_sale_income']         = SalesPayment::where('payment_date', '<', $start_date)->where('status', 1)->sum('amount');
     //     $data['prev_expenses']           = Expense::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->sum('amount');
 
@@ -1243,8 +1243,8 @@ class LedgerController extends Controller
         $prev_balance = 0;
         $data['prev_fund_transfer']       = FundTransfer::where('transaction_date', '<', $start_date)->where('to_fund_id', '2')->where('status', 1)->sum('transaction_amount');
         $data['prev_debit_fund_transfer'] = FundTransfer::where('transaction_date', '<', $start_date)->where('from_fund_id', '2')->where('status', 1)->sum('transaction_amount');
-        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->where('fund_id', '2')->sum('amount');
-        $data['prev_incomes']             = Income::where('payment_date', '<', $start_date)->where('status', 1)->where('fund_id', '2')->sum('amount');
+        $data['prev_rental_incomes']      = RentalPayment::where('payment_status', 1)->where('date', '<', $start_date)->sum('amount');
+        $data['prev_incomes']             = Income::where('payment_date', '<', $start_date)->where('status', 1)->sum('amount');
         $data['prev_sale_income']         = SalesPayment::where('payment_date', '<', $start_date)->where('status', 1)->sum('amount');
         $data['prev_expenses']            = Expense::where('payment_date', '<', $start_date)->where('status', 1)->sum('amount');
 
@@ -1423,7 +1423,7 @@ class LedgerController extends Controller
 
         // dd($data['prev_rental_incomes_advance']);
         $data['prev_expenses']           = Expense::with('category', 'head')->where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
-        $data['prev_payment']             = Payment::where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', Session::get('company_id'))->where('fund_id', '2')->sum('amount');
+        $data['prev_payment']             = Payment::where('payment_date', '<', $start_date)->where('status', 1)->where('company_id', Session::get('company_id'))->sum('amount');
         // $data['prev_land_sale']          = LandPayment::with('landSale')->where('pay_date', '<', $start_date)->where('company_id', Session::get('company_id'))->where('fund_id', 2)->sum('amount');
 
         // dd($data['prev_expenses']);

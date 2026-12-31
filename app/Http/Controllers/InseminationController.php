@@ -80,10 +80,9 @@ class InseminationController extends Controller
         // $data['main_menu']  = 'heat_inseminations_management';
         $data['main_menu']              = 'cattel_management';
         $data['child_menu'] = 'insemination_list';
-        $data['cattels']    = Cattel::where('status', 1)->where('category_id', 1)
-            ->whereHas('heats', function ($query) {
-                $query->where('status', 1);
-            })
+        $data['cattels']    = Cattel::where('status', 1)->whereHas('heats', function ($query) {
+            $query->where('status', 1);
+        })
             ->get();
         $data['semens']     = $this->semenList();
         return view('insemination.index', $data);
@@ -233,7 +232,7 @@ class InseminationController extends Controller
         // $data['main_menu']  = 'heat_inseminations_management';
         $data['main_menu']              = 'cattel_management';
         $data['child_menu'] = 'pregnancy_confirmed_list';
-        $data['cattels']    = Cattel::where('status', 1)->where('category_id', 1)->get();
+        $data['cattels']    = Cattel::where('status', 1)->get();
         return view('insemination.pregnancy_confirmed', $data);
     }
 
@@ -272,7 +271,7 @@ class InseminationController extends Controller
         // $data['main_menu']  = 'heat_inseminations_management';
         $data['main_menu']              = 'cattel_management';
         $data['child_menu'] = 'miscarriage_list';
-        $data['cattels']    = Cattel::where('status', 1)->where('category_id', 1)->get();
+        $data['cattels']    = Cattel::where('status', 1)->get();
         return view('insemination.miscarriage_list', $data);
     }
 
@@ -311,7 +310,7 @@ class InseminationController extends Controller
         // $data['main_menu']  = 'heat_inseminations_management';
         $data['main_menu']              = 'cattel_management';
         $data['child_menu'] = 'delivered_list';
-        $data['cattels']    = Cattel::where('status', 1)->where('category_id', 1)->get();
+        $data['cattels']    = Cattel::where('status', 1)->get();
         $data['semens']     = $this->semenList();
         return view('insemination.delivered_list', $data);
     }
@@ -615,7 +614,7 @@ class InseminationController extends Controller
         $insemination = CattelInsemination::with(['cattel', 'heat'])->findOrFail($id);
 
         $data['data']    = $insemination;
-        $data['cattels'] = Cattel::where('status', 1)->where('category_id', 1)->get();
+        $data['cattels'] = Cattel::where('status', 1)->get();
         $data['semens']  = SemenInformation::with('breed')
             ->where('status', 1)
             ->orWhere('id', $insemination->semen_information_id) // current semen inactive hole-o dekhabe

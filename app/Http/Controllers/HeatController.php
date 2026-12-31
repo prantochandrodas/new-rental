@@ -16,7 +16,7 @@ class HeatController extends Controller
     {
         $data['main_menu'] = 'cattel_management';
         $data['child_menu']             = 'heat_list';
-        $data['cattels']                = Cattel::where('status', 1)->where('category_id', 1)->get();
+        $data['cattels']                = Cattel::where('status', 1)->get();
 
         return view('heat.index', $data);
     }
@@ -222,7 +222,7 @@ class HeatController extends Controller
     {
         $data = [];
         $data['data']        = CattelHeat::findOrFail($id);
-        $data['cattels']     = Cattel::where('status', 1)->where('category_id', 1)->get();
+        $data['cattels']     = Cattel::where('status', 1)->get();
         return view('heat.edit', $data);
     }
 
