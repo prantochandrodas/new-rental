@@ -1,0 +1,20 @@
+diff --git a/resources/views/layouts/admin_user_sidebar.blade.php b/resources/views/layouts/admin_user_sidebar.blade.php
+index 24024b2..7089a55 100644
+--- a/resources/views/layouts/admin_user_sidebar.blade.php
++++ b/resources/views/layouts/admin_user_sidebar.blade.php
+@@ -858,6 +858,7 @@
+                                             </a>
+                                         </li>
+                                     @endif
++                                    {{-- পণ্য ইউনিট ও পণ্য এড মেনু আপাতত বন্ধ
+                                     <li>
+                                         <a href="{{ route('product-unit.index') }}"
+                                             class="nav-link {{ isset($child_menu) && $child_menu == 'product_unit' ? 'active' : '' }}">
+@@ -874,6 +875,7 @@
+                                             </a>
+                                         </li>
+                                     @endif
++                                    --}}
+ 
+                                     @if (array_search('stock_adjustment_type', array_column($sub_menu_permission, 'menu_slug')) !== false)
+                                         <li>
