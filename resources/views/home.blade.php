@@ -639,11 +639,8 @@
                                     <div class="card bg-c-red order-card">
                                         <div class="card-block">
                                             <h6 class="m-b-20">হাতে নগদ</h6>
-                                            @php
-                                                $cashInHand = $cowFarmReciveCash - $expenseAmount;
-                                            @endphp
                                             <h2 class="text-right" style="margin-top:45px;">
-                                                <span>{{ $cashInHand ?? 0 }}</span>
+                                                <span>{{ $farmCashInHand }}</span>
                                             </h2>
                                         </div>
                                     </div>

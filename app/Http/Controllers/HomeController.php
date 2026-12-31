@@ -471,6 +471,8 @@ class HomeController extends Controller
             $data['totalOtherBalance'] = $newOtherIncomeAmount - $newOtherExpenseAmount;
             // হাতে নগদ: central ledger (আজকের তারিখ) এর Total Balance
             $data['centralCashInHand'] = $this->centralCashInHand();
+            // কোম্পানি ২ এর হাতে নগদ: cow farm ledger (আজকের তারিখ) এর Total Balance
+            $data['farmCashInHand'] = $this->farmCashInHand();
 
             return view('home', $data);
         } else {
@@ -533,6 +535,42 @@ class HomeController extends Controller
         // ================= আজকের ব্যয় ================= //
         $expense =
             Expense::whereIn('company_id', [1, 2, 3, 4])->whereBetween('payment_date', [$today, $today])->where('status', 1)->sum('amount')
+            + CattelPurchasePayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount')
+            + PurchaseBillPayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount');
+
+        return round($opening + $income - $expense, 2);
+    }
+
+    /**
+     * LedgerController::farm_ledgerListView + farm_ledger_list.blade.php এর
+     * হিসাব, start_date = end_date = আজ। Ledger এর condition বদলালে এখানেও বদলাতে হবে।
+     */
+    private function farmCashInHand()
+    {
+        $today = date('Y-m-d');
+
+        // ================= Opening Balance (আজকের আগে) ================= //
+        $opening =
+            SalesPayment::where('payment_date', '<', $today)->where('status', 1)->where('company_id', 2)->sum('amount')
+            + Income::where('payment_date', '<', $today)->where('status', 1)->where('company_id', 2)->sum('amount')
+            + Cattel::where('company_id', 2)->where('status', 1)->where('purchase_date', '<', $today)->sum('price')
+            + CattelSalePayment::where('status', 1)->where('date', '<', $today)->sum('amount')
+            - Expense::where('payment_date', '<', $today)->where('status', 1)->where('company_id', 2)->sum('amount')
+            - CattelPurchasePayment::where('status', 1)->where('date', '<', $today)->sum('amount')
+            - PurchaseBillPayment::where('status', 1)->where('date', '<', $today)->sum('amount');
+
+        // ================= আজকের আয় ================= //
+        $income =
+            SalesPayment::whereBetween('payment_date', [$today, $today])->where('status', 1)->where('company_id', 2)
+                ->whereIn('distributor_id', [1, 2, 3, 4, 5, 6, 7])->sum('amount')
+            + Income::whereBetween('payment_date', [$today, $today])->where('status', 1)->where('company_id', 2)
+                ->where('income_type', 'general')->sum('amount')
+            + Cattel::where('company_id', 2)->where('status', 1)->whereBetween('purchase_date', [$today, $today])->sum('price')
+            + CattelSalePayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount');
+
+        // ================= আজকের ব্যয় ================= //
+        $expense =
+            Expense::whereBetween('payment_date', [$today, $today])->where('status', 1)->where('company_id', 2)->sum('amount')
             + CattelPurchasePayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount')
             + PurchaseBillPayment::where('status', 1)->whereBetween('date', [$today, $today])->sum('amount');
 
