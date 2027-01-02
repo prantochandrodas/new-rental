@@ -1221,12 +1221,8 @@
                                     <div class="card bg-c-gray order-card">
                                         <div class="card-block">
                                             <h6 class="m-b-20">হাতে নগদ</h6>
-                                            @php
-                                                $cashInHand =
-                                                    $schoolIncomeAmount - $schoolExpenseAmount + $totalSchoolBalance;
-                                            @endphp
                                             <h2 class="text-right" style="margin-top:45px;">
-                                                <span>{{ $cashInHand }}</span>
+                                                <span>{{ $schoolCashInHand }}</span>
                                             </h2>
                                         </div>
                                     </div>
